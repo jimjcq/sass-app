@@ -34,7 +34,6 @@ export default function ClientAdvanceModal({ client, onClose }: Props) {
     methods,
     loading,
     saving,
-    error,
     deposit,
   } = useClientAdvances(client?.id ?? null);
 

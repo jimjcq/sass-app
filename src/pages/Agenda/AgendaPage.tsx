@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { X, Clock3, CalendarDays, RefreshCw } from "lucide-react";
+import { X, Clock3,  RefreshCw } from "lucide-react";
 
 import AgendaHeader from "./components/AgendaHeader";
 import AgendaToolbar, {
