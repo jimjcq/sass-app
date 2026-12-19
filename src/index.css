@@ -27,7 +27,8 @@ button {
 input,
 select,
 textarea {
-  font-size: 16px;
+  font-size: 16px !important;
+  -webkit-text-size-adjust: 100%;
 }
 
 #root {
