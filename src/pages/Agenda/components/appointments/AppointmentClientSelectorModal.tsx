@@ -418,7 +418,7 @@ export default function AppointmentClientSelectorModal({
                     const value = event.target.value;
 
                     // Solo permitir números, + y @.
-                    setSearch(value.replace(/[^0-9+@]/g, ""));
+setSearch(value.replace(/[^a-zA-Z0-9@+._-]/g, ""));
                   }}
                   placeholder="Teléfono o WAID (@...)"
                   className="w-full rounded-xl border border-neutral-200 py-3 pl-10 pr-4 text-base outline-none focus:border-neutral-400"
