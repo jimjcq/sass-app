@@ -1,3 +1,5 @@
+
+
 import { useState } from "react";
 import type { Client } from "../../../../services/clients.service";
 
@@ -20,13 +22,27 @@ export default function AppointmentFlowModal({
   const [client, setClient] = useState<Client | null>(null);
   const [selectorOpen, setSelectorOpen] = useState(true);
 
+  const handleSelectClient = (selectedClient: Client) => {
+    setClient(selectedClient);
+    setSelectorOpen(false);
+  };
+
+  const handleCloseSelector = () => {
+    if (client) {
+      setSelectorOpen(false);
+      return;
+    }
+
+    onClose();
+  };
+
   return (
     <>
       <AppointmentFormModal
         date={date}
         initialTime={initialTime}
         selectedClient={client}
-        visible={!selectorOpen && !!client}
+        visible={!selectorOpen && client !== null}
         onChangeClient={() => setSelectorOpen(true)}
         onClose={onClose}
         onCreated={onCreated}
@@ -34,18 +50,10 @@ export default function AppointmentFlowModal({
 
       <AppointmentClientSelectorModal
         open={selectorOpen}
-        onClose={() => {
-          if (client) {
-            setSelectorOpen(false);
-          } else {
-            onClose();
-          }
-        }}
-        onSelect={(selectedClient) => {
-          setClient(selectedClient);
-          setSelectorOpen(false);
-        }}
+        onClose={handleCloseSelector}
+        onSelect={handleSelectClient}
       />
     </>
   );
 }
+

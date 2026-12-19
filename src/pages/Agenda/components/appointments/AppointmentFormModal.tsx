@@ -18,12 +18,6 @@ interface Props {
   onCreated: () => void;
 }
 
-function formatPrice(value: number) {
-  return value.toLocaleString("es-PE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export default function AppointmentFormModal({
   date,
