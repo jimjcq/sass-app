@@ -1,5 +1,3 @@
-
-
 import { UserRound, RefreshCw } from "lucide-react";
 import type { Client } from "../../../../services/clients.service";
 
@@ -28,9 +26,26 @@ export default function AppointmentClientCard({
             <p className="truncate text-sm font-semibold text-neutral-900">
               {client.name}
             </p>
-            <p className="text-xs text-neutral-500">
-              {client.phone || "Sin teléfono registrado"}
-            </p>
+
+            <div className="mt-1 space-y-0.5">
+              {client.phone && (
+                <p className="truncate text-xs text-neutral-500">
+                  Teléfono: {client.phone}
+                </p>
+              )}
+
+              {client.waId && (
+                <p className="truncate text-xs text-neutral-500">
+                  WAID: {client.waId}
+                </p>
+              )}
+
+              {!client.phone && !client.waId && (
+                <p className="text-xs text-neutral-500">
+                  Sin identificador registrado
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
