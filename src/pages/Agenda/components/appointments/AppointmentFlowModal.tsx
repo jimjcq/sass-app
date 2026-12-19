@@ -22,19 +22,30 @@ export default function AppointmentFlowModal({
   const [client, setClient] = useState<Client | null>(null);
   const [selectorOpen, setSelectorOpen] = useState(true);
 
-  const handleSelectClient = (selectedClient: Client) => {
+  function handleSelectClient(selectedClient: Client) {
+    console.log("CLIENTA SELECCIONADA:", selectedClient);
+
     setClient(selectedClient);
     setSelectorOpen(false);
-  };
+  }
 
-  const handleCloseSelector = () => {
+  function handleChangeClient() {
+    setSelectorOpen(true);
+  }
+
+  function handleCloseSelector() {
     if (client) {
       setSelectorOpen(false);
-      return;
+    } else {
+      onClose();
     }
+  }
 
-    onClose();
-  };
+  console.log({
+    selectorOpen,
+    selectedClient: client,
+    formVisible: !selectorOpen && client !== null,
+  });
 
   return (
     <>
@@ -43,7 +54,7 @@ export default function AppointmentFlowModal({
         initialTime={initialTime}
         selectedClient={client}
         visible={!selectorOpen && client !== null}
-        onChangeClient={() => setSelectorOpen(true)}
+        onChangeClient={handleChangeClient}
         onClose={onClose}
         onCreated={onCreated}
       />
