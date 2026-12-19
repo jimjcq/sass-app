@@ -1,7 +1,9 @@
 
 
-import { Check, LoaderCircle } from "lucide-react";
+import { useState } from "react";
+import { Plus, Check, LoaderCircle } from "lucide-react";
 import type { Service } from "../../../../services/services.service";
+import AppointmentServicesModal from "./AppointmentServicesModal";
 
 interface Props {
   services: Service[];
@@ -22,6 +24,23 @@ export default function AppointmentServices({
   loading,
   onToggle,
 }: Props) {
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const selectedServices = services.filter((service) =>
+    selectedIds.includes(service.id)
+  );
+
+  const totalMin = selectedServices.reduce(
+    (total, service) => total + Number(service.price),
+    0
+  );
+
+  const totalMax = selectedServices.reduce(
+    (total, service) =>
+      total + Number(service.priceMax ?? service.price),
+    0
+  );
+
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
@@ -39,65 +58,102 @@ export default function AppointmentServices({
           <LoaderCircle size={16} className="animate-spin" />
           Cargando servicios...
         </div>
-      ) : services.length === 0 ? (
-        <p className="rounded-xl border border-neutral-100 p-5 text-center text-sm text-neutral-400">
-          No hay servicios activos disponibles.
-        </p>
       ) : (
-        <div className="space-y-2">
-          {services.map((service) => {
-            const selected = selectedIds.includes(service.id);
-            const price = Number(service.price);
-            const priceMax = Number(service.priceMax ?? service.price);
+        <div className="rounded-xl border border-neutral-200 p-4">
+          {selectedServices.length === 0 ? (
+            <div className="py-3 text-center">
+              <p className="text-sm text-neutral-500">
+                Todavía no has seleccionado servicios.
+              </p>
+              <p className="mt-1 text-xs text-neutral-400">
+                Agrega uno o varios servicios para continuar.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {selectedServices.map((service) => {
+                const price = Number(service.price);
+                const priceMax = Number(
+                  service.priceMax ?? service.price
+                );
 
-            return (
-              <button
-                key={service.id}
-                type="button"
-                onClick={() => onToggle(service.id)}
-                className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${
-                  selected
-                    ? "border-neutral-800 bg-neutral-50"
-                    : "border-neutral-200 hover:bg-neutral-50"
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-3">
+                return (
                   <div
-                    className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${
-                      selected
-                        ? "border-neutral-900 bg-neutral-900 text-white"
-                        : "border-neutral-300"
-                    }`}
+                    key={service.id}
+                    className="flex items-center justify-between gap-3"
                   >
-                    {selected && <Check size={13} />}
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Check
+                        size={15}
+                        className="shrink-0 text-neutral-500"
+                      />
+
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-neutral-900">
+                          {service.name}
+                        </p>
+                        <p className="text-xs text-neutral-400">
+                          {service.durationMinutes} minutos
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-semibold text-neutral-900">
+                        S/ {formatPrice(price)}
+                      </p>
+
+                      {priceMax !== price && (
+                        <p className="text-xs text-neutral-400">
+                          Hasta S/ {formatPrice(priceMax)}
+                        </p>
+                      )}
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
 
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-neutral-900">
-                      {service.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-neutral-500">
-                      {service.durationMinutes} minutos
-                    </p>
-                  </div>
-                </div>
+          <div className="mt-4 border-t border-neutral-100 pt-3">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-xs font-medium text-neutral-500">
+                Total de servicios
+              </span>
 
-                <div className="ml-3 shrink-0 text-right">
-                  <p className="text-sm font-semibold text-neutral-900">
-                    S/ {formatPrice(price)}
-                  </p>
+              <span className="text-sm font-bold text-neutral-900">
+                S/ {formatPrice(totalMin)}
+                {totalMax !== totalMin && (
+                  <span className="font-medium text-neutral-500">
+                    {" "}– S/ {formatPrice(totalMax)}
+                  </span>
+                )}
+              </span>
+            </div>
 
-                  {priceMax !== price && (
-                    <p className="text-xs text-neutral-400">
-                      Hasta S/ {formatPrice(priceMax)}
-                    </p>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+            >
+              <Plus size={17} />
+              {selectedServices.length > 0
+                ? "Agregar o modificar servicios"
+                : "Agregar servicios"}
+            </button>
+          </div>
         </div>
       )}
+
+      <AppointmentServicesModal
+        open={modalOpen}
+        services={services}
+        selectedIds={selectedIds}
+        loading={loading}
+        onToggle={onToggle}
+        onClose={() => setModalOpen(false)}
+      />
     </section>
   );
 }
+

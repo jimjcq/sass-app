@@ -1,6 +1,5 @@
 
 
-
 import type { Client } from "../../../services/clients.service";
 import { useAppointmentForm } from "../hooks/useAppointmentForm";
 
@@ -10,7 +9,6 @@ import AppointmentDateTime from "./appointments/AppointmentDateTime";
 import AppointmentServices from "./appointments/AppointmentServices";
 import AppointmentSummary from "./appointments/AppointmentSummary";
 import AppointmentFooter from "./appointments/AppointmentFooter";
-
 
 interface Props {
   date: Date;
@@ -72,7 +70,6 @@ export default function AppointmentFormModal({
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
-
             {error && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 {error}
