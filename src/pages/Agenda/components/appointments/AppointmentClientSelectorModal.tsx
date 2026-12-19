@@ -265,96 +265,100 @@ export default function AppointmentClientSelectorModal({
         <div className="overflow-y-auto p-5">
           {registrationMode ? (
             /* Registro */
-            <div className="space-y-4">
-              <div>
-                <p className="font-semibold text-neutral-900">
-                  {registrationMode === "whatsapp"
-                    ? "Registrar contacto de WhatsApp"
-                    : "Registrar nueva clienta"}
-                </p>
 
-                <p className="mt-1 text-xs text-neutral-500">
-                  {registrationMode === "whatsapp"
-                    ? "Los datos de identificación se obtienen automáticamente."
-                    : "Solo necesitas registrar su nombre."}
-                </p>
-              </div>
 
-              <label className="block space-y-1 text-sm">
-                Nombre
-                <input
-                  value={contactForm.name ?? ""}
-                  onChange={(event) =>
-                    setContactForm((current) => ({
-                      ...current,
-                      name: event.target.value,
-                    }))
-                  }
-                  placeholder={
-                    registrationMode === "whatsapp"
-                      ? "Contacto WhatsApp"
-                      : "Nombre de la clienta"
-                  }
-                  className="w-full rounded-xl border border-neutral-200 p-3 text-base outline-none focus:border-neutral-400"
-                />
-              </label>
+<div className="space-y-4">
+  <div>
+    <p className="font-semibold text-neutral-900">
+      {registrationMode === "whatsapp"
+        ? "Registrar contacto de WhatsApp"
+        : "Registrar nueva clienta"}
+    </p>
 
-              {registrationMode === "whatsapp" && (
-                <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
-                  <p className="font-medium">
-                    Identificación del contacto
-                  </p>
+    <p className="mt-1 text-xs text-neutral-500">
+      Completa el nombre para identificar a la clienta.
+    </p>
+  </div>
 
-                  <p className="break-all">
-                    Teléfono: {contactForm.phone || "No disponible"}
-                  </p>
+  <label className="block space-y-1 text-sm">
+    Nombre
+    <input
+      autoFocus
+      value={contactForm.name ?? ""}
+      onChange={(event) =>
+        setContactForm((current) => ({
+          ...current,
+          name: event.target.value,
+        }))
+      }
+      placeholder="Nombre de la clienta"
+      className="w-full rounded-xl border border-neutral-200 p-3 text-base outline-none focus:border-neutral-400"
+    />
+  </label>
 
-                  <p className="break-all">
-                    WAID: {contactForm.waId || "No disponible"}
-                  </p>
+  {registrationMode === "whatsapp" && (
+    <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        Identificador detectado
+      </p>
 
-                  <p className="break-all">
-                    BSUID: {contactForm.bsuid || "No disponible"}
-                  </p>
-                </div>
-              )}
+      {contactForm.waId ? (
+        <div>
+          <p className="text-xs text-neutral-500">WAID</p>
+          <p className="break-all text-sm font-semibold text-neutral-900">
+            {contactForm.waId}
+          </p>
+        </div>
+      ) : contactForm.phone ? (
+        <div>
+          <p className="text-xs text-neutral-500">Teléfono</p>
+          <p className="text-sm font-semibold text-neutral-900">
+            {contactForm.phone}
+          </p>
+        </div>
+      ) : null}
 
-              {error && (
-                <p className="text-sm text-red-600">{error}</p>
-              )}
+      {contactForm.bsuid && (
+        <p className="mt-2 break-all text-xs text-neutral-500">
+          BSUID: {contactForm.bsuid}
+        </p>
+      )}
+    </div>
+  )}
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    setRegistrationMode(null);
-                    setContactForm(emptyForm);
-                    setError(null);
-                  }}
-                  className="flex-1 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700"
-                >
-                  Volver
-                </button>
+  {error && (
+    <p className="text-sm text-red-600">{error}</p>
+  )}
 
-                <button
-                  type="button"
-                  disabled={
-                    saving ||
-                    (registrationMode === "manual" &&
-                      !contactForm.name?.trim())
-                  }
-                  onClick={() => void handleRegisterContact()}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-medium text-white disabled:opacity-50"
-                >
-                  {saving && (
-                    <LoaderCircle size={16} className="animate-spin" />
-                  )}
+  <div className="flex gap-2">
+    <button
+      type="button"
+      disabled={saving}
+      onClick={() => {
+        setRegistrationMode(null);
+        setContactForm(emptyForm);
+        setError(null);
+      }}
+      className="flex-1 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700"
+    >
+      Volver
+    </button>
 
-                  {saving ? "Registrando..." : "Registrar y seleccionar"}
-                </button>
-              </div>
-            </div>
+    <button
+      type="button"
+      disabled={
+        saving ||
+        (registrationMode === "manual" &&
+          !contactForm.name?.trim())
+      }
+      onClick={() => void handleRegisterContact()}
+      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-medium text-white disabled:opacity-50"
+    >
+      {saving ? "Registrando..." : "Registrar y seleccionar"}
+    </button>
+  </div>
+</div>
+
           ) : (
             /* Buscador */
             <>
