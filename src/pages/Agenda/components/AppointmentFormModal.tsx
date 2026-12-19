@@ -7,7 +7,6 @@ import AppointmentHeader from "./appointments/AppointmentHeader";
 import AppointmentClientCard from "./appointments/AppointmentClientCard";
 import AppointmentDateTime from "./appointments/AppointmentDateTime";
 import AppointmentServices from "./appointments/AppointmentServices";
-import AppointmentSummary from "./appointments/AppointmentSummary";
 import AppointmentFooter from "./appointments/AppointmentFooter";
 
 interface Props {
@@ -32,8 +31,7 @@ export default function AppointmentFormModal({
   const {
     services,
     selectedServiceIds,
-    selectedServices,
-    totalPrice,
+
     appointmentDate,
     appointmentTime,
     loadingData,
@@ -97,13 +95,7 @@ export default function AppointmentFormModal({
               onToggle={toggleService}
             />
 
-            {selectedServices.length > 0 && (
-              <AppointmentSummary
-                count={selectedServices.length}
-                totalMin={totalPrice.min}
-                totalMax={totalPrice.max}
-              />
-            )}
+
           </div>
 
           <AppointmentFooter
