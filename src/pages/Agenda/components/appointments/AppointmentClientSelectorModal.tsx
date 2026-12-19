@@ -1,3 +1,5 @@
+
+
 import { useEffect, useState } from "react";
 import {
   Search,
@@ -21,6 +23,8 @@ interface Props {
   onSelect: (client: Client) => void;
 }
 
+type RegistrationMode = "whatsapp" | "manual" | null;
+
 const emptyForm: ClientFormData = {
   name: "",
   dni: "",
@@ -41,15 +45,18 @@ export default function AppointmentClientSelectorModal({
   const [whatsappContacts, setWhatsappContacts] = useState<
     WhatsAppContactMatch[]
   >([]);
+
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [registeringContact, setRegisteringContact] =
-    useState<WhatsAppContactMatch | null>(null);
+  const [registrationMode, setRegistrationMode] =
+    useState<RegistrationMode>(null);
+
   const [contactForm, setContactForm] =
     useState<ClientFormData>(emptyForm);
 
+  // Buscar clientas y contactos de WhatsApp.
   useEffect(() => {
     if (!open) return;
 
@@ -83,7 +90,9 @@ export default function AppointmentClientSelectorModal({
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }, 350);
 
@@ -93,32 +102,44 @@ export default function AppointmentClientSelectorModal({
     };
   }, [search, open]);
 
+  // Limpiar al cerrar el selector.
   useEffect(() => {
     if (!open) {
       setSearch("");
       setClients([]);
       setWhatsappContacts([]);
-      setRegisteringContact(null);
+      setRegistrationMode(null);
       setContactForm(emptyForm);
       setError(null);
     }
   }, [open]);
 
+  // Preparar registro desde WhatsApp.
   function selectWhatsAppContact(contact: WhatsAppContactMatch) {
     setContactForm({
       ...emptyForm,
-      name: contact.name ?? "",
-      phone: contact.phone ?? "",
+      name: contact.name?.trim() || "",
       waId: contact.waId ?? "",
       bsuid: contact.bsuid ?? "",
     });
-    setRegisteringContact(contact);
+
+    setRegistrationMode("whatsapp");
     setError(null);
   }
 
+  // Preparar registro manual.
+  function startManualRegistration() {
+    setContactForm(emptyForm);
+    setRegistrationMode("manual");
+    setError(null);
+  }
+
+  // Registrar clienta.
   async function handleRegisterContact() {
-    if (!contactForm.name?.trim()) {
-      setError("Ingresa el nombre de la clienta.");
+    const waId = contactForm.waId?.trim();
+
+    if (registrationMode === "whatsapp" && !waId) {
+      setError("No se encontró el identificador WAID del contacto.");
       return;
     }
 
@@ -126,14 +147,31 @@ export default function AppointmentClientSelectorModal({
       setSaving(true);
       setError(null);
 
-      const created = await createClient({
-        ...contactForm,
-        name: contactForm.name.trim(),
-        phone: contactForm.phone?.trim() || undefined,
-        dni: contactForm.dni?.trim() || undefined,
-        waId: contactForm.waId?.trim() || undefined,
-        bsuid: contactForm.bsuid?.trim() || undefined,
-      });
+      const name =
+        contactForm.name?.trim() ||
+        (registrationMode === "whatsapp"
+          ? "Contacto WhatsApp"
+          : "");
+
+      if (!name) {
+        setError("Ingresa el nombre de la clienta.");
+        return;
+      }
+
+      const data: ClientFormData = {
+        name,
+        phone: undefined,
+        dni: undefined,
+        waId: registrationMode === "whatsapp" ? waId : undefined,
+        bsuid:
+          registrationMode === "whatsapp"
+            ? contactForm.bsuid?.trim() || undefined
+            : undefined,
+        birthdayDay: null,
+        birthdayMonth: null,
+      };
+
+      const created = await createClient(data);
 
       onSelect(created);
     } catch (err) {
@@ -158,11 +196,13 @@ export default function AppointmentClientSelectorModal({
         className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
+        {/* Encabezado */}
         <header className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
           <div>
             <h2 className="text-lg font-bold text-neutral-900">
               Seleccionar clienta
             </h2>
+
             <p className="mt-1 text-sm text-neutral-500">
               Busca una clienta o registra un contacto nuevo.
             </p>
@@ -179,77 +219,103 @@ export default function AppointmentClientSelectorModal({
         </header>
 
         <div className="overflow-y-auto p-5">
-          {registeringContact ? (
+          {registrationMode ? (
+            /* Formulario de registro */
             <div className="space-y-4">
               <div>
                 <p className="font-semibold text-neutral-900">
-                  Registrar como clienta
+                  {registrationMode === "whatsapp"
+                    ? "Registrar contacto de WhatsApp"
+                    : "Registrar nueva clienta"}
                 </p>
+
                 <p className="mt-1 text-xs text-neutral-500">
-                  Revisa los datos encontrados en WhatsApp.
+                  {registrationMode === "whatsapp"
+                    ? "El WAID identificará a este contacto."
+                    : "Solo necesitas registrar su nombre."}
                 </p>
               </div>
 
-              {(
-                [
-                  ["Nombre", "name"],
-                  ["Teléfono", "phone"],
-                  ["DNI", "dni"],
-                ] as const
-              ).map(([label, field]) => (
-                <label key={field} className="block space-y-1 text-sm">
-                  {label}
-                  <input
-                    value={contactForm[field] ?? ""}
-                    onChange={(event) =>
-                      setContactForm((current) => ({
-                        ...current,
-                        [field]: event.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-neutral-200 p-3 text-base"
-                  />
-                </label>
-              ))}
+              <label className="block space-y-1 text-sm">
+                Nombre
+                <input
+                  value={contactForm.name ?? ""}
+                  onChange={(event) =>
+                    setContactForm((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  placeholder={
+                    registrationMode === "whatsapp"
+                      ? "Contacto WhatsApp"
+                      : "Nombre de la clienta"
+                  }
+                  className="w-full rounded-xl border border-neutral-200 p-3 text-base outline-none focus:border-neutral-400"
+                />
+              </label>
 
-              <div className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
-                <p>WAID: {contactForm.waId || "No disponible"}</p>
-                <p className="mt-1">
-                  BSUID: {contactForm.bsuid || "No disponible"}
-                </p>
-              </div>
+              {registrationMode === "whatsapp" && (
+                <div className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
+                  <p className="font-medium">Identificación de WhatsApp</p>
 
-              {error && <p className="text-sm text-red-600">{error}</p>}
+                  <p className="mt-2 break-all">
+                    WAID: {contactForm.waId || "No disponible"}
+                  </p>
+
+                  <p className="mt-1 break-all">
+                    BSUID: {contactForm.bsuid || "No disponible"}
+                  </p>
+                </div>
+              )}
+
+              {error && (
+                <p className="text-sm text-red-600">{error}</p>
+              )}
 
               <div className="flex gap-2">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => {
-                    setRegisteringContact(null);
+                    setRegistrationMode(null);
+                    setContactForm(emptyForm);
                     setError(null);
                   }}
-                  className="flex-1 rounded-xl border px-3 py-2.5 text-sm"
+                  className="flex-1 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700"
                 >
                   Volver
                 </button>
 
                 <button
                   type="button"
-                  disabled={saving || !contactForm.name?.trim()}
+                  disabled={
+                    saving ||
+                    (registrationMode === "whatsapp" &&
+                      !contactForm.waId?.trim()) ||
+                    (registrationMode === "manual" &&
+                      !contactForm.name?.trim())
+                  }
                   onClick={() => void handleRegisterContact()}
-                  className="flex-1 rounded-xl bg-neutral-900 px-3 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-medium text-white disabled:opacity-50"
                 >
+                  {saving && (
+                    <LoaderCircle size={16} className="animate-spin" />
+                  )}
+
                   {saving ? "Registrando..." : "Registrar y seleccionar"}
                 </button>
               </div>
             </div>
           ) : (
+            /* Buscador */
             <>
               <div className="relative">
                 <Search
                   size={17}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
                 />
+
                 <input
                   autoFocus
                   value={search}
@@ -277,10 +343,12 @@ export default function AppointmentClientSelectorModal({
                         <p className="text-sm font-medium text-neutral-900">
                           {client.name}
                         </p>
+
                         <p className="mt-0.5 text-xs text-neutral-500">
                           {client.phone || "Sin teléfono"}
                         </p>
                       </div>
+
                       <UserRound size={17} className="text-neutral-400" />
                     </button>
                   ))
@@ -294,9 +362,11 @@ export default function AppointmentClientSelectorModal({
                         <p className="truncate text-sm font-medium">
                           {contact.name || "Contacto sin nombre"}
                         </p>
+
                         <p className="text-xs text-neutral-500">
                           {contact.phone || "Sin teléfono"}
                         </p>
+
                         <p className="mt-1 text-xs text-green-700">
                           Contacto de WhatsApp
                         </p>
@@ -326,16 +396,7 @@ export default function AppointmentClientSelectorModal({
 
               <button
                 type="button"
-                onClick={() => {
-                  setContactForm(emptyForm);
-                  setRegisteringContact({
-                    id: "manual",
-                    name: "",
-                    phone: "",
-                    waId: "",
-                    bsuid: "",
-                  } as WhatsAppContactMatch);
-                }}
+                onClick={startManualRegistration}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 py-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
               >
                 <UserPlus size={17} />
@@ -348,3 +409,4 @@ export default function AppointmentClientSelectorModal({
     </div>
   );
 }
+
