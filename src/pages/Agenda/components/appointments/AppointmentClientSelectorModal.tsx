@@ -35,6 +35,47 @@ const emptyForm: ClientFormData = {
   birthdayMonth: null,
 };
 
+/**
+ * Identifica automáticamente si el identificador
+ * recibido corresponde a un WAID o a un teléfono.
+ *
+ * WAID: comienza con @
+ * Teléfono: contiene dígitos y puede incluir +.
+ */
+function resolveWhatsAppIdentifiers(contact: WhatsAppContactMatch) {
+  let phone: string | undefined;
+  let waId: string | undefined;
+
+  const candidates = [
+    contact.waId,
+    contact.phone,
+  ];
+
+  for (const candidate of candidates) {
+    const value = candidate?.trim();
+
+    if (!value) continue;
+
+    if (value.startsWith("@")) {
+      waId = value;
+      continue;
+    }
+
+    // Identificador numérico: teléfono.
+    const normalized = value.replace(/[\s()-]/g, "");
+
+    if (/^\+?\d+$/.test(normalized)) {
+      phone = value;
+    }
+  }
+
+  return {
+    phone,
+    waId,
+    bsuid: contact.bsuid?.trim() || undefined,
+  };
+}
+
 export default function AppointmentClientSelectorModal({
   open,
   onClose,
@@ -102,7 +143,7 @@ export default function AppointmentClientSelectorModal({
     };
   }, [search, open]);
 
-  // Limpiar al cerrar el selector.
+  // Limpiar al cerrar.
   useEffect(() => {
     if (!open) {
       setSearch("");
@@ -116,18 +157,21 @@ export default function AppointmentClientSelectorModal({
 
   // Preparar registro desde WhatsApp.
   function selectWhatsAppContact(contact: WhatsAppContactMatch) {
+    const identifiers = resolveWhatsAppIdentifiers(contact);
+
     setContactForm({
       ...emptyForm,
       name: contact.name?.trim() || "",
-      waId: contact.waId ?? "",
-      bsuid: contact.bsuid ?? "",
+      phone: identifiers.phone || "",
+      waId: identifiers.waId || "",
+      bsuid: identifiers.bsuid || "",
     });
 
     setRegistrationMode("whatsapp");
     setError(null);
   }
 
-  // Preparar registro manual.
+  // Registro manual.
   function startManualRegistration() {
     setContactForm(emptyForm);
     setRegistrationMode("manual");
@@ -136,10 +180,24 @@ export default function AppointmentClientSelectorModal({
 
   // Registrar clienta.
   async function handleRegisterContact() {
-    const waId = contactForm.waId?.trim();
+    if (registrationMode === null) return;
 
-    if (registrationMode === "whatsapp" && !waId) {
-      setError("No se encontró el identificador WAID del contacto.");
+    const name =
+      contactForm.name?.trim() ||
+      (registrationMode === "whatsapp"
+        ? "Contacto WhatsApp"
+        : "");
+
+    if (!name) {
+      setError("Ingresa el nombre de la clienta.");
+      return;
+    }
+
+    const phone = contactForm.phone?.trim() || undefined;
+    const waId = contactForm.waId?.trim() || undefined;
+
+    if (registrationMode === "whatsapp" && !phone && !waId) {
+      setError("El contacto no tiene un teléfono ni un WAID válido.");
       return;
     }
 
@@ -147,26 +205,12 @@ export default function AppointmentClientSelectorModal({
       setSaving(true);
       setError(null);
 
-      const name =
-        contactForm.name?.trim() ||
-        (registrationMode === "whatsapp"
-          ? "Contacto WhatsApp"
-          : "");
-
-      if (!name) {
-        setError("Ingresa el nombre de la clienta.");
-        return;
-      }
-
       const data: ClientFormData = {
         name,
-        phone: undefined,
+        phone,
+        waId,
+        bsuid: contactForm.bsuid?.trim() || undefined,
         dni: undefined,
-        waId: registrationMode === "whatsapp" ? waId : undefined,
-        bsuid:
-          registrationMode === "whatsapp"
-            ? contactForm.bsuid?.trim() || undefined
-            : undefined,
         birthdayDay: null,
         birthdayMonth: null,
       };
@@ -220,7 +264,7 @@ export default function AppointmentClientSelectorModal({
 
         <div className="overflow-y-auto p-5">
           {registrationMode ? (
-            /* Formulario de registro */
+            /* Registro */
             <div className="space-y-4">
               <div>
                 <p className="font-semibold text-neutral-900">
@@ -231,7 +275,7 @@ export default function AppointmentClientSelectorModal({
 
                 <p className="mt-1 text-xs text-neutral-500">
                   {registrationMode === "whatsapp"
-                    ? "El WAID identificará a este contacto."
+                    ? "Los datos de identificación se obtienen automáticamente."
                     : "Solo necesitas registrar su nombre."}
                 </p>
               </div>
@@ -256,14 +300,20 @@ export default function AppointmentClientSelectorModal({
               </label>
 
               {registrationMode === "whatsapp" && (
-                <div className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
-                  <p className="font-medium">Identificación de WhatsApp</p>
+                <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
+                  <p className="font-medium">
+                    Identificación del contacto
+                  </p>
 
-                  <p className="mt-2 break-all">
+                  <p className="break-all">
+                    Teléfono: {contactForm.phone || "No disponible"}
+                  </p>
+
+                  <p className="break-all">
                     WAID: {contactForm.waId || "No disponible"}
                   </p>
 
-                  <p className="mt-1 break-all">
+                  <p className="break-all">
                     BSUID: {contactForm.bsuid || "No disponible"}
                   </p>
                 </div>
@@ -291,8 +341,6 @@ export default function AppointmentClientSelectorModal({
                   type="button"
                   disabled={
                     saving ||
-                    (registrationMode === "whatsapp" &&
-                      !contactForm.waId?.trim()) ||
                     (registrationMode === "manual" &&
                       !contactForm.name?.trim())
                   }
@@ -345,7 +393,7 @@ export default function AppointmentClientSelectorModal({
                         </p>
 
                         <p className="mt-0.5 text-xs text-neutral-500">
-                          {client.phone || "Sin teléfono"}
+                          {client.phone || client.waId || "Sin identificador"}
                         </p>
                       </div>
 
@@ -353,34 +401,40 @@ export default function AppointmentClientSelectorModal({
                     </button>
                   ))
                 ) : whatsappContacts.length > 0 ? (
-                  whatsappContacts.map((contact) => (
-                    <div
-                      key={contact.id}
-                      className="flex items-center justify-between gap-3 border-b border-neutral-100 p-3 last:border-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
-                          {contact.name || "Contacto sin nombre"}
-                        </p>
+                  whatsappContacts.map((contact) => {
+                    const identifiers = resolveWhatsAppIdentifiers(contact);
 
-                        <p className="text-xs text-neutral-500">
-                          {contact.phone || "Sin teléfono"}
-                        </p>
-
-                        <p className="mt-1 text-xs text-green-700">
-                          Contacto de WhatsApp
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => selectWhatsAppContact(contact)}
-                        className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white"
+                    return (
+                      <div
+                        key={contact.id}
+                        className="flex items-center justify-between gap-3 border-b border-neutral-100 p-3 last:border-0"
                       >
-                        Registrar
-                      </button>
-                    </div>
-                  ))
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {contact.name || "Contacto sin nombre"}
+                          </p>
+
+                          <p className="text-xs text-neutral-500">
+                            {identifiers.phone ||
+                              identifiers.waId ||
+                              "Sin identificador"}
+                          </p>
+
+                          <p className="mt-1 text-xs text-green-700">
+                            Contacto de WhatsApp
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => selectWhatsAppContact(contact)}
+                          className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white"
+                        >
+                          Registrar
+                        </button>
+                      </div>
+                    );
+                  })
                 ) : (
                   <p className="p-4 text-center text-sm text-neutral-500">
                     {search.trim()
