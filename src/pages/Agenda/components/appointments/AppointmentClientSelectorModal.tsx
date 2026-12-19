@@ -35,21 +35,11 @@ const emptyForm: ClientFormData = {
   birthdayMonth: null,
 };
 
-/**
- * Identifica automáticamente si el identificador
- * recibido corresponde a un WAID o a un teléfono.
- *
- * WAID: comienza con @
- * Teléfono: contiene dígitos y puede incluir +.
- */
 function resolveWhatsAppIdentifiers(contact: WhatsAppContactMatch) {
   let phone: string | undefined;
   let waId: string | undefined;
 
-  const candidates = [
-    contact.waId,
-    contact.phone,
-  ];
+  const candidates = [contact.waId, contact.phone];
 
   for (const candidate of candidates) {
     const value = candidate?.trim();
@@ -61,7 +51,6 @@ function resolveWhatsAppIdentifiers(contact: WhatsAppContactMatch) {
       continue;
     }
 
-    // Identificador numérico: teléfono.
     const normalized = value.replace(/[\s()-]/g, "");
 
     if (/^\+?\d+$/.test(normalized)) {
@@ -97,7 +86,6 @@ export default function AppointmentClientSelectorModal({
   const [contactForm, setContactForm] =
     useState<ClientFormData>(emptyForm);
 
-  // Buscar clientas y contactos de WhatsApp.
   useEffect(() => {
     if (!open) return;
 
@@ -143,7 +131,6 @@ export default function AppointmentClientSelectorModal({
     };
   }, [search, open]);
 
-  // Limpiar al cerrar.
   useEffect(() => {
     if (!open) {
       setSearch("");
@@ -155,7 +142,6 @@ export default function AppointmentClientSelectorModal({
     }
   }, [open]);
 
-  // Preparar registro desde WhatsApp.
   function selectWhatsAppContact(contact: WhatsAppContactMatch) {
     const identifiers = resolveWhatsAppIdentifiers(contact);
 
@@ -171,22 +157,18 @@ export default function AppointmentClientSelectorModal({
     setError(null);
   }
 
-  // Registro manual.
   function startManualRegistration() {
     setContactForm(emptyForm);
     setRegistrationMode("manual");
     setError(null);
   }
 
-  // Registrar clienta.
   async function handleRegisterContact() {
     if (registrationMode === null) return;
 
     const name =
       contactForm.name?.trim() ||
-      (registrationMode === "whatsapp"
-        ? "Contacto WhatsApp"
-        : "");
+      (registrationMode === "whatsapp" ? "Contacto WhatsApp" : "");
 
     if (!name) {
       setError("Ingresa el nombre de la clienta.");
@@ -216,7 +198,6 @@ export default function AppointmentClientSelectorModal({
       };
 
       const created = await createClient(data);
-
       onSelect(created);
     } catch (err) {
       setError(
@@ -231,6 +212,13 @@ export default function AppointmentClientSelectorModal({
 
   if (!open) return null;
 
+  // Identificadores disponibles del contacto seleccionado.
+  const hasIdentifier = Boolean(
+    contactForm.phone?.trim() ||
+    contactForm.waId?.trim() ||
+    contactForm.bsuid?.trim()
+  );
+
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 sm:p-4"
@@ -240,7 +228,6 @@ export default function AppointmentClientSelectorModal({
         className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* Encabezado */}
         <header className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
           <div>
             <h2 className="text-lg font-bold text-neutral-900">
@@ -264,103 +251,110 @@ export default function AppointmentClientSelectorModal({
 
         <div className="overflow-y-auto p-5">
           {registrationMode ? (
-            /* Registro */
+            <div className="space-y-4">
+              <div>
+                <p className="font-semibold text-neutral-900">
+                  {registrationMode === "whatsapp"
+                    ? "Registrar contacto de WhatsApp"
+                    : "Registrar nueva clienta"}
+                </p>
 
+                <p className="mt-1 text-xs text-neutral-500">
+                  Completa el nombre para identificar a la clienta.
+                </p>
+              </div>
 
-<div className="space-y-4">
-  <div>
-    <p className="font-semibold text-neutral-900">
-      {registrationMode === "whatsapp"
-        ? "Registrar contacto de WhatsApp"
-        : "Registrar nueva clienta"}
-    </p>
+              <label className="block space-y-1 text-sm">
+                Nombre
+                <input
+                  autoFocus
+                  value={contactForm.name ?? ""}
+                  onChange={(event) =>
+                    setContactForm((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  placeholder="Nombre de la clienta"
+                  className="w-full rounded-xl border border-neutral-200 p-3 text-base outline-none focus:border-neutral-400"
+                />
+              </label>
 
-    <p className="mt-1 text-xs text-neutral-500">
-      Completa el nombre para identificar a la clienta.
-    </p>
-  </div>
+              {/* Identificadores del contacto seleccionado */}
+              {hasIdentifier && (
+                <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
+                  <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-blue-700">
+                    Datos del contacto seleccionado
+                  </p>
 
-  <label className="block space-y-1 text-sm">
-    Nombre
-    <input
-      autoFocus
-      value={contactForm.name ?? ""}
-      onChange={(event) =>
-        setContactForm((current) => ({
-          ...current,
-          name: event.target.value,
-        }))
-      }
-      placeholder="Nombre de la clienta"
-      className="w-full rounded-xl border border-neutral-200 p-3 text-base outline-none focus:border-neutral-400"
-    />
-  </label>
+                  {contactForm.phone && (
+                    <div className="mb-2">
+                      <p className="text-xs text-neutral-500">
+                        Teléfono
+                      </p>
+                      <p className="break-all text-sm font-semibold text-neutral-900">
+                        {contactForm.phone}
+                      </p>
+                    </div>
+                  )}
 
-  {registrationMode === "whatsapp" && (
-    <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-        Identificador detectado
-      </p>
+                  {contactForm.waId && (
+                    <div className="mb-2">
+                      <p className="text-xs text-neutral-500">
+                        WAID
+                      </p>
+                      <p className="break-all text-sm font-semibold text-neutral-900">
+                        {contactForm.waId}
+                      </p>
+                    </div>
+                  )}
 
-      {contactForm.waId ? (
-        <div>
-          <p className="text-xs text-neutral-500">WAID</p>
-          <p className="break-all text-sm font-semibold text-neutral-900">
-            {contactForm.waId}
-          </p>
-        </div>
-      ) : contactForm.phone ? (
-        <div>
-          <p className="text-xs text-neutral-500">Teléfono</p>
-          <p className="text-sm font-semibold text-neutral-900">
-            {contactForm.phone}
-          </p>
-        </div>
-      ) : null}
+                  {contactForm.bsuid && (
+                    <div>
+                      <p className="text-xs text-neutral-500">
+                        BSUID
+                      </p>
+                      <p className="break-all text-sm font-semibold text-neutral-900">
+                        {contactForm.bsuid}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
-      {contactForm.bsuid && (
-        <p className="mt-2 break-all text-xs text-neutral-500">
-          BSUID: {contactForm.bsuid}
-        </p>
-      )}
-    </div>
-  )}
+              {error && (
+                <p className="text-sm text-red-600">{error}</p>
+              )}
 
-  {error && (
-    <p className="text-sm text-red-600">{error}</p>
-  )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setRegistrationMode(null);
+                    setContactForm(emptyForm);
+                    setError(null);
+                  }}
+                  className="flex-1 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700"
+                >
+                  Volver
+                </button>
 
-  <div className="flex gap-2">
-    <button
-      type="button"
-      disabled={saving}
-      onClick={() => {
-        setRegistrationMode(null);
-        setContactForm(emptyForm);
-        setError(null);
-      }}
-      className="flex-1 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700"
-    >
-      Volver
-    </button>
-
-    <button
-      type="button"
-      disabled={
-        saving ||
-        (registrationMode === "manual" &&
-          !contactForm.name?.trim())
-      }
-      onClick={() => void handleRegisterContact()}
-      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-medium text-white disabled:opacity-50"
-    >
-      {saving ? "Registrando..." : "Registrar y seleccionar"}
-    </button>
-  </div>
-</div>
-
+                <button
+                  type="button"
+                  disabled={
+                    saving ||
+                    (registrationMode === "manual" &&
+                      !contactForm.name?.trim())
+                  }
+                  onClick={() => void handleRegisterContact()}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {saving ? "Registrando..." : "Registrar y seleccionar"}
+                </button>
+              </div>
+            </div>
           ) : (
-            /* Buscador */
             <>
               <div className="relative">
                 <Search
@@ -418,9 +412,10 @@ export default function AppointmentClientSelectorModal({
                             {contact.name || "Contacto sin nombre"}
                           </p>
 
-                          <p className="text-xs text-neutral-500">
+                          <p className="break-all text-xs text-neutral-500">
                             {identifiers.phone ||
                               identifiers.waId ||
+                              identifiers.bsuid ||
                               "Sin identificador"}
                           </p>
 
