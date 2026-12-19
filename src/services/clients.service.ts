@@ -15,7 +15,20 @@ export interface Client {
   createdAt: string;
   updatedAt: string;
 }
+export interface WhatsAppContactMatch {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  waId: string | null;
+  bsuid: string | null;
+  connectionId: string;
+}
 
+export interface ClientLookupResult {
+  type: "CLIENT" | "WHATSAPP_CONTACT" | "NOT_FOUND";
+  clients: Client[];
+  whatsappContacts: WhatsAppContactMatch[];
+}
 export interface ClientFormData {
   name: string;
   dni?: string;
@@ -83,4 +96,11 @@ export function deactivateClient(id: string) {
   return request<{ message: string }>(`/clients/${id}`, {
     method: "DELETE",
   });
+}
+export function lookupClients(search: string) {
+  const query = new URLSearchParams({ q: search });
+
+  return request<ClientLookupResult>(
+    `/clients/lookup?${query.toString()}`
+  );
 }
