@@ -12,11 +12,12 @@ import {
 } from "lucide-react";
 
 import {
-  getClients,
+  lookupClients,
+  createClient,
   type Client,
-} from "../../../services/clients.service";
-
-import {
+  type ClientFormData,
+  type WhatsAppContactMatch,
+} from "../../../services/clients.service";import {
   getServices,
   type Service,
 } from "../../../services/services.service";
@@ -53,7 +54,22 @@ export default function AppointmentFormModal({
 }: Props) {
   const [clients, setClients] = useState<Client[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+const [whatsappContacts, setWhatsappContacts] = useState<
+  WhatsAppContactMatch[]
+>([]);
 
+const [registeringContact, setRegisteringContact] =
+  useState<WhatsAppContactMatch | null>(null);
+
+const [contactForm, setContactForm] = useState<ClientFormData>({
+  name: "",
+  dni: "",
+  phone: "",
+  waId: "",
+  bsuid: "",
+  birthdayDay: null,
+  birthdayMonth: null,
+});
   const [search, setSearch] = useState("");
   const [selectedClient, setSelectedClient] =
     useState<Client | null>(null);
@@ -109,42 +125,49 @@ export default function AppointmentFormModal({
     };
   }, []);
 
-  // Buscar clientas mientras se escribe.
-  useEffect(() => {
-    let cancelled = false;
+// Buscar clientes registrados y contactos de WhatsApp.
+useEffect(() => {
+  let cancelled = false;
 
-    const timeout = window.setTimeout(async () => {
-      try {
-        setLoadingClients(true);
+  const term = search.trim();
 
-        const result = await getClients({
-          search: search.trim() || undefined,
-          limit: 20,
-        });
+  const timeout = window.setTimeout(async () => {
+    if (!term) {
+      setClients([]);
+      setWhatsappContacts([]);
+      setLoadingClients(false);
+      return;
+    }
 
-        if (!cancelled) {
-          setClients(result.clients);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "No se pudieron cargar las clientas."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingClients(false);
-        }
+    try {
+      setLoadingClients(true);
+
+      const result = await lookupClients(term);
+
+      if (!cancelled) {
+        setClients(result.clients);
+        setWhatsappContacts(result.whatsappContacts);
       }
-    }, 300);
+    } catch (err) {
+      if (!cancelled) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudieron buscar los contactos."
+        );
+      }
+    } finally {
+      if (!cancelled) {
+        setLoadingClients(false);
+      }
+    }
+  }, 350);
 
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-    };
-  }, [search]);
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timeout);
+  };
+}, [search]);
 
   const selectedServices = useMemo(
     () =>
@@ -173,7 +196,52 @@ export default function AppointmentFormModal({
         : [...current, serviceId]
     );
   };
+const handleRegisterContact = async () => {
+  if (!contactForm.name?.trim()) {
+    setError("Ingresa el nombre de la clienta.");
+    return;
+  }
 
+  try {
+    setSaving(true);
+    setError(null);
+
+    const created = await createClient({
+      ...contactForm,
+      name: contactForm.name.trim(),
+      phone: contactForm.phone?.trim() || undefined,
+      dni: contactForm.dni?.trim() || undefined,
+      waId: contactForm.waId?.trim() || undefined,
+      bsuid: contactForm.bsuid?.trim() || undefined,
+    });
+
+    // Seleccionar automáticamente la nueva clienta.
+    setSelectedClient(created);
+
+    setRegisteringContact(null);
+    setContactForm({
+      name: "",
+      dni: "",
+      phone: "",
+      waId: "",
+      bsuid: "",
+      birthdayDay: null,
+      birthdayMonth: null,
+    });
+
+    setSearch("");
+    setClients([]);
+    setWhatsappContacts([]);
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudo registrar la clienta."
+    );
+  } finally {
+    setSaving(false);
+  }
+};
   const handleSubmit = async (
     event: React.FormEvent<HTMLFormElement>
   ) => {
@@ -340,99 +408,218 @@ export default function AppointmentFormModal({
               </div>
             </section>
 
-            {/* Clienta */}
-            <section>
-              <h3 className="mb-3 text-sm font-semibold text-neutral-900">
-                Clienta
-              </h3>
 
-              {selectedClient ? (
-                <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-full bg-white text-neutral-600">
-                      <UserRound size={19} />
-                    </div>
 
-                    <div>
-                      <p className="text-sm font-semibold text-neutral-900">
-                        {selectedClient.name}
-                      </p>
+{/* Clienta */}
+<section>
+  <h3 className="mb-3 text-sm font-semibold text-neutral-900">
+    Clienta
+  </h3>
 
-                      <p className="text-xs text-neutral-500">
-                        {selectedClient.phone || "Sin teléfono registrado"}
-                      </p>
-                    </div>
-                  </div>
+  {selectedClient ? (
+    <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+      <div className="flex items-center gap-3">
+        <div className="flex size-10 items-center justify-center rounded-full bg-white text-neutral-600">
+          <UserRound size={19} />
+        </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedClient(null)}
-                    className="text-xs font-medium text-neutral-500 hover:text-neutral-900"
-                  >
-                    Cambiar
-                  </button>
+        <div>
+          <p className="text-sm font-semibold text-neutral-900">
+            {selectedClient.name}
+          </p>
+          <p className="text-xs text-neutral-500">
+            {selectedClient.phone || "Sin teléfono registrado"}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setSelectedClient(null)}
+        className="text-xs font-medium text-neutral-500 hover:text-neutral-900"
+      >
+        Cambiar
+      </button>
+    </div>
+  ) : registeringContact ? (
+    <div className="space-y-3 rounded-xl border border-neutral-200 p-4">
+      <div>
+        <p className="font-semibold text-neutral-900">
+          Registrar como clienta
+        </p>
+        <p className="mt-1 text-xs text-neutral-500">
+          Encontramos este contacto en WhatsApp. Revisa sus datos.
+        </p>
+      </div>
+
+      <label className="block space-y-1 text-sm">
+        Nombre *
+        <input
+          value={contactForm.name}
+          onChange={(e) =>
+            setContactForm({
+              ...contactForm,
+              name: e.target.value,
+            })
+          }
+          required
+          className="w-full rounded-xl border border-neutral-200 p-3 text-base"
+        />
+      </label>
+
+      <label className="block space-y-1 text-sm">
+        Teléfono
+        <input
+          value={contactForm.phone ?? ""}
+          onChange={(e) =>
+            setContactForm({
+              ...contactForm,
+              phone: e.target.value,
+            })
+          }
+          className="w-full rounded-xl border border-neutral-200 p-3 text-base"
+        />
+      </label>
+
+      <label className="block space-y-1 text-sm">
+        DNI
+        <input
+          value={contactForm.dni ?? ""}
+          onChange={(e) =>
+            setContactForm({
+              ...contactForm,
+              dni: e.target.value,
+            })
+          }
+          className="w-full rounded-xl border border-neutral-200 p-3 text-base"
+        />
+      </label>
+
+      <div className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
+        <p>WAID: {contactForm.waId || "No disponible"}</p>
+        <p className="mt-1">BSUID: {contactForm.bsuid || "No disponible"}</p>
+      </div>
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setRegisteringContact(null)}
+          className="flex-1 rounded-xl border px-3 py-2.5 text-sm"
+        >
+          Volver
+        </button>
+
+        <button
+          type="button"
+          disabled={saving || !contactForm.name.trim()}
+          onClick={() => void handleRegisterContact()}
+          className="flex-1 rounded-xl bg-neutral-900 px-3 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+        >
+          {saving ? "Registrando..." : "Registrar y seleccionar"}
+        </button>
+      </div>
+    </div>
+  ) : (
+    <>
+      <div className="relative">
+        <Search
+          size={17}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+        />
+
+        <input
+          type="text"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Nombre, teléfono, DNI, WAID o BSUID..."
+          className="w-full rounded-xl border border-neutral-200 py-3 pl-10 pr-4 text-base outline-none focus:border-neutral-400"
+        />
+      </div>
+
+      <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-neutral-100">
+        {loadingClients ? (
+          <div className="flex items-center justify-center gap-2 p-5 text-sm text-neutral-400">
+            <LoaderCircle size={16} className="animate-spin" />
+            Buscando...
+          </div>
+        ) : clients.length > 0 ? (
+          clients.map((client) => (
+            <button
+              key={client.id}
+              type="button"
+              onClick={() => {
+                setSelectedClient(client);
+                setSearch("");
+                setClients([]);
+              }}
+              className="flex w-full items-center justify-between border-b border-neutral-100 px-4 py-3 text-left last:border-0 hover:bg-neutral-50"
+            >
+              <div>
+                <p className="text-sm font-medium text-neutral-900">
+                  {client.name}
+                </p>
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  {client.phone || "Sin teléfono"}
+                </p>
+              </div>
+              <UserRound size={17} className="text-neutral-400" />
+            </button>
+          ))
+        ) : whatsappContacts.length > 0 ? (
+          whatsappContacts.map((contact) => (
+            <div
+              key={contact.id}
+              className="border-b border-neutral-100 p-3 last:border-0"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {contact.name || "Contacto sin nombre"}
+                  </p>
+                  <p className="text-xs text-neutral-500">
+                    {contact.phone || "Sin teléfono"}
+                  </p>
+                  <p className="mt-1 text-xs text-green-700">
+                    Contacto de WhatsApp
+                  </p>
                 </div>
-              ) : (
-                <>
-                  <div className="relative">
-                    <Search
-                      size={17}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                    />
 
-                    <input
-                      type="text"
-                      value={search}
-                      onChange={(event) =>
-                        setSearch(event.target.value)
-                      }
-                      placeholder="Buscar por nombre o teléfono..."
-                      className="w-full rounded-xl border border-neutral-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-neutral-400"
-                    />
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactForm({
+                      name: contact.name ?? "",
+                      phone: contact.phone ?? "",
+                      dni: "",
+                      waId: contact.waId ?? "",
+                      bsuid: contact.bsuid ?? "",
+                      birthdayDay: null,
+                      birthdayMonth: null,
+                    });
+                    setRegisteringContact(contact);
+                    setError(null);
+                  }}
+                  className="shrink-0 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white"
+                >
+                  Registrar
+                </button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="p-4 text-center">
+            <p className="text-sm text-neutral-500">
+              {search.trim()
+                ? "No encontramos coincidencias."
+                : "Busca una clienta para comenzar."}
+            </p>
+          </div>
+        )}
+      </div>
+    </>
+  )}
+</section>
 
-                  <div className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-neutral-100">
-                    {loadingClients ? (
-                      <div className="flex items-center justify-center gap-2 p-5 text-sm text-neutral-400">
-                        <LoaderCircle
-                          size={16}
-                          className="animate-spin"
-                        />
-                        Buscando clientas...
-                      </div>
-                    ) : clients.length === 0 ? (
-                      <p className="p-5 text-center text-sm text-neutral-400">
-                        No se encontraron clientas.
-                      </p>
-                    ) : (
-                      clients.map((client) => (
-                        <button
-                          key={client.id}
-                          type="button"
-                          onClick={() => setSelectedClient(client)}
-                          className="flex w-full items-center justify-between border-b border-neutral-100 px-4 py-3 text-left last:border-0 hover:bg-neutral-50"
-                        >
-                          <div>
-                            <p className="text-sm font-medium text-neutral-900">
-                              {client.name}
-                            </p>
-
-                            <p className="mt-0.5 text-xs text-neutral-500">
-                              {client.phone || "Sin teléfono"}
-                            </p>
-                          </div>
-
-                          <UserRound
-                            size={17}
-                            className="text-neutral-400"
-                          />
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </>
-              )}
-            </section>
 
             {/* Servicios */}
             <section>
