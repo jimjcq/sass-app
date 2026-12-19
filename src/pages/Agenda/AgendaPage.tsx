@@ -1,6 +1,7 @@
 
+
 import { useEffect, useMemo, useState } from "react";
-import { X, Clock3,  RefreshCw } from "lucide-react";
+import { X, Clock3, RefreshCw } from "lucide-react";
 
 import AgendaHeader from "./components/AgendaHeader";
 import AgendaToolbar, {
@@ -9,7 +10,8 @@ import AgendaToolbar, {
 import DayTimeline from "./components/DayTimeline";
 import MonthCalendar from "./components/MonthCalendar";
 import AppointmentGroupModal from "./components/AppointmentGroupModal";
-import AppointmentFormModal from "./components/AppointmentFormModal";
+import AppointmentFlowModal from "./components/appointments/AppointmentFlowModal";
+
 import type { AgendaAppointment } from "./types/agenda.types";
 import { getAppointments } from "../../services/appointments.service";
 
@@ -126,7 +128,7 @@ export default function AgendaPage() {
       }
     };
 
-    loadAppointments();
+    void loadAppointments();
 
     return () => {
       cancelled = true;
@@ -138,8 +140,7 @@ export default function AgendaPage() {
 
     return appointments.filter(
       (appointment) =>
-        getDateKey(new Date(appointment.scheduledAt)) ===
-        selectedDateKey
+        getDateKey(new Date(appointment.scheduledAt)) === selectedDateKey
     );
   }, [appointments, date]);
 
@@ -163,7 +164,6 @@ export default function AgendaPage() {
   };
 
   const reloadAppointments = () => {
-    // Cambiar la referencia de la fecha provoca una nueva consulta.
     setDate((current) => new Date(current));
   };
 
@@ -217,10 +217,7 @@ export default function AgendaPage() {
             {loading ? (
               <div className="flex min-h-64 items-center justify-center rounded-xl border border-neutral-200 bg-white">
                 <div className="flex items-center gap-3 text-sm text-neutral-500">
-                  <RefreshCw
-                    size={18}
-                    className="animate-spin"
-                  />
+                  <RefreshCw size={18} className="animate-spin" />
                   Cargando agenda...
                 </div>
               </div>
@@ -366,18 +363,19 @@ export default function AgendaPage() {
           </div>
         )}
 
-{createTime && (
-  <AppointmentFormModal
-    date={date}
-    initialTime={createTime}
-    onClose={() => setCreateTime(null)}
-    onCreated={() => {
-      setCreateTime(null);
-      reloadAppointments();
-    }}
-  />
-)}
+        {createTime && (
+          <AppointmentFlowModal
+            date={date}
+            initialTime={createTime}
+            onClose={() => setCreateTime(null)}
+            onCreated={() => {
+              setCreateTime(null);
+              reloadAppointments();
+            }}
+          />
+        )}
       </div>
     </main>
   );
 }
+
