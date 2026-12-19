@@ -9,7 +9,6 @@ import {
   CalendarDays,
   Search,
   RefreshCw,
-  UserRound,
 } from "lucide-react";
 
 import { useSales } from "../hooks/useSales";
