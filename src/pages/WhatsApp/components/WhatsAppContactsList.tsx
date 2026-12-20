@@ -15,6 +15,7 @@ interface WhatsAppContact {
   bsuid: string | null;
   phone: string | null;
   name: string | null;
+  username: string | null; // Nuevo
   firstContactAt: string;
   lastContactAt: string;
   inboundCount: number;
@@ -247,7 +248,9 @@ export default function WhatsAppContactsList() {
                 <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
                   {contact.name || "Contacto sin nombre"}
                 </p>
-
+<p className="mt-0.5 truncate text-xs text-neutral-500">
+  Username: {contact.username ? `@${contact.username.replace(/^@/, "")}` : "No disponible"}
+</p>
                 <p className="mt-0.5 truncate text-xs text-neutral-500">
                   Teléfono: {contact.phone || "No disponible"}
                 </p>
