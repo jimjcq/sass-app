@@ -100,3 +100,17 @@ export function disconnectWhatsAppConnection() {
     method: "DELETE",
   });
 }
+
+export interface WhatsAppWebhookConfig {
+  slug: string;
+  callbackUrl: string;
+  verifyToken: string;
+}
+
+// Consultar configuración del webhook
+export function getWhatsAppWebhookConfig() {
+  return request<WhatsAppWebhookConfig>(
+    "/whatsapp/connection/webhook/config"
+  );
+}
+
