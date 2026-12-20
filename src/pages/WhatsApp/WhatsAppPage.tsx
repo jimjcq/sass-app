@@ -15,7 +15,7 @@ import {
 import { useAuth } from "../../providers/useAuth";
 import { useWhatsAppConnection } from "./hooks/useWhatsAppConnection";
 import { useWhatsAppWebhookConfig } from "./hooks/useWhatsAppWebhookConfig";
-
+import WhatsAppContactsList from "./components/WhatsAppContactsList";
 import WhatsAppConnectionRequired from "./components/WhatsAppConnectionRequired";
 import WhatsAppConnectionDetails from "./components/WhatsAppConnectionDetails";
 
@@ -310,6 +310,12 @@ export default function WhatsAppPage() {
           error={error}
         />
       )}
+
+      {/* Lista de contactos recibidos por WhatsApp */}
+      {connection && !editing && (
+        <WhatsAppContactsList />
+      )}
+
     </div>
   );
 }
