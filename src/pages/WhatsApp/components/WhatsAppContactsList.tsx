@@ -249,14 +249,31 @@ export default function WhatsAppContactsList() {
                 </p>
 
                 <p className="mt-0.5 truncate text-xs text-neutral-500">
-                  {contact.phone || contact.waId || contact.bsuid || "Sin número"}
+                  Teléfono: {contact.phone || "No disponible"}
                 </p>
+
+                <div className="mt-2 flex flex-col gap-1">
+                  <p className="break-all text-xs text-neutral-500">
+                    <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                      WA ID:
+                    </span>{" "}
+                    {contact.waId || "No disponible"}
+                  </p>
+
+                  <p className="break-all text-xs text-neutral-500">
+                    <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                      BSUID:
+                    </span>{" "}
+                    {contact.bsuid || "No disponible"}
+                  </p>
+                </div>
               </div>
 
               <div className="hidden shrink-0 text-right sm:block">
                 <p className="text-xs text-neutral-500">
                   {formatDate(contact.lastContactAt)}
                 </p>
+
                 <p className="mt-1 flex items-center justify-end gap-1 text-xs text-green-600">
                   <MessageCircle size={12} />
                   {contact.inboundCount} mensajes
@@ -296,3 +313,4 @@ export default function WhatsAppContactsList() {
     </section>
   );
 }
+
