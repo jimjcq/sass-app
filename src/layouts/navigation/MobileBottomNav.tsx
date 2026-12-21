@@ -26,7 +26,14 @@ const morePaths = [
   "/ventas",
   "/whatsapp",
   "/configuracion",
+  "/usuarios",
 ];
+
+const indicatorTransition = {
+  type: "tween" as const,
+  duration: 0.14,
+  ease: "easeOut" as const,
+};
 
 export default function MobileBottomNav({
   onMoreClick,
@@ -35,13 +42,12 @@ export default function MobileBottomNav({
   const location = useLocation();
 
   const moreActive =
-    moreOpen || morePaths.some((path) =>
-      location.pathname.startsWith(path)
-    );
+    moreOpen ||
+    morePaths.some((path) => location.pathname.startsWith(path));
 
   return (
     <nav className="fixed bottom-[calc(env(safe-area-inset-bottom)+12px)] left-4 right-4 z-40 md:hidden">
-      <div className="relative flex h-[68px] items-center justify-around rounded-full border border-white/70 bg-white/80 px-2 shadow-[0_8px_35px_rgba(0,0,0,0.13)] backdrop-blur-2xl">
+      <div className="relative flex h-[68px] items-center justify-around rounded-full border border-white/70 bg-white/85 px-2 shadow-[0_8px_35px_rgba(0,0,0,0.13)] backdrop-blur-xl">
 
         {items.map(({ label, path, icon: Icon }) => (
           <NavLink
@@ -56,36 +62,32 @@ export default function MobileBottomNav({
                   <motion.div
                     layoutId="active-nav-pill"
                     className="absolute inset-0 rounded-full bg-neutral-900/[0.07]"
-                    transition={{
-                      type: "spring",
-                      stiffness: 380,
-                      damping: 30,
-                    }}
+                    transition={indicatorTransition}
                   />
                 )}
 
                 <motion.div
                   animate={{
-                    scale: isActive ? 1.08 : 1,
-                    y: isActive ? -1 : 0,
+                    scale: isActive ? 1.04 : 1,
                   }}
                   transition={{
-                    type: "spring",
-                    stiffness: 400,
-                    damping: 18,
+                    duration: 0.12,
+                    ease: "easeOut",
                   }}
                   className={`relative z-10 ${
-                    isActive ? "text-neutral-950" : "text-neutral-500"
+                    isActive
+                      ? "text-neutral-950"
+                      : "text-neutral-500"
                   }`}
                 >
                   <Icon
                     size={23}
-                    strokeWidth={isActive ? 2.5 : 1.8}
+                    strokeWidth={isActive ? 2.4 : 1.8}
                   />
                 </motion.div>
 
                 <span
-                  className={`relative z-10 text-[10px] transition-colors ${
+                  className={`relative z-10 text-[10px] ${
                     isActive
                       ? "font-semibold text-neutral-950"
                       : "font-medium text-neutral-500"
@@ -101,7 +103,8 @@ export default function MobileBottomNav({
         <motion.button
           type="button"
           onClick={onMoreClick}
-          whileTap={{ scale: 0.9 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ duration: 0.1 }}
           className={`relative flex h-[54px] min-w-[65px] flex-col items-center justify-center gap-1 rounded-full ${
             moreActive ? "text-neutral-950" : "text-neutral-500"
           }`}
@@ -110,27 +113,28 @@ export default function MobileBottomNav({
             <motion.div
               layoutId="active-nav-pill"
               className="absolute inset-0 rounded-full bg-neutral-900/[0.07]"
-              transition={{
-                type: "spring",
-                stiffness: 380,
-                damping: 30,
-              }}
+              transition={indicatorTransition}
             />
           )}
 
           <motion.div
             animate={{ rotate: moreOpen ? 90 : 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{
+              duration: 0.13,
+              ease: "easeOut",
+            }}
             className="relative z-10"
           >
-            <Menu size={23} strokeWidth={moreActive ? 2.4 : 1.8} />
+            <Menu
+              size={23}
+              strokeWidth={moreActive ? 2.4 : 1.8}
+            />
           </motion.div>
 
           <span className="relative z-10 text-[10px] font-medium">
             Más
           </span>
         </motion.button>
-
       </div>
     </nav>
   );

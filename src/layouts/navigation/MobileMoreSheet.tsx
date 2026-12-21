@@ -56,12 +56,17 @@ const options: MenuOption[] = [
     path: "/configuracion",
     icon: Settings,
   },
-{
-  label: "Métodos de pago",
-  path: "/metodos-pago",
-  icon: Wallet,
-},
+  {
+    label: "Métodos de pago",
+    path: "/metodos-pago",
+    icon: Wallet,
+  },
 ];
+
+const panelTransition = {
+  duration: 0.2,
+  ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
+};
 
 export default function MobileMoreSheet({ open, onClose }: Props) {
   const { user, tenant, logout } = useAuth();
@@ -84,7 +89,6 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
     }
   };
 
-  // Mostrar Usuarios únicamente al ADMIN
   const visibleOptions = options.filter(
     (item) => !item.adminOnly || user?.role === "ADMIN"
   );
@@ -97,6 +101,7 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 md:hidden">
+
           {/* FONDO */}
           <motion.button
             type="button"
@@ -106,7 +111,7 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
           />
 
           {/* PANEL */}
@@ -114,9 +119,11 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{ duration: 0.18 }}
+            transition={panelTransition}
+            style={{ willChange: "transform" }}
             className="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-3 shadow-2xl"
           >
+
             {/* INDICADOR */}
             <div className="flex justify-center pb-5 pt-1">
               <div className="h-1.5 w-12 rounded-full bg-neutral-300" />
@@ -137,7 +144,7 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full bg-neutral-100 p-2.5 text-neutral-700"
+                className="rounded-full bg-neutral-100 p-2.5 text-neutral-700 transition-colors hover:bg-neutral-200 active:scale-95"
                 aria-label="Cerrar"
               >
                 <X size={20} />
@@ -178,7 +185,7 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
                     to={item.path}
                     onClick={onClose}
                     className={({ isActive }) =>
-                      `flex min-h-[76px] items-center gap-3 rounded-2xl border p-4 transition-colors ${
+                      `flex min-h-[76px] items-center gap-3 rounded-2xl border p-4 transition-colors duration-100 active:scale-[0.98] ${
                         isActive
                           ? "border-neutral-900 bg-neutral-900 text-white"
                           : "border-neutral-200 bg-neutral-50 text-neutral-700"
@@ -207,7 +214,7 @@ export default function MobileMoreSheet({ open, onClose }: Props) {
               type="button"
               onClick={handleLogout}
               disabled={loading}
-              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-100 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-100 text-sm font-semibold text-red-600 transition-colors duration-100 hover:bg-red-50 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <LogOut size={18} />
 
