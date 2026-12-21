@@ -22,6 +22,39 @@ const months = [
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
+// Colores asignados según la primera letra
+const avatarColors: Record<string, string> = {
+  A: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+  B: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
+  C: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+  D: "bg-lime-100 text-lime-700 dark:bg-lime-950 dark:text-lime-300",
+  E: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+  F: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  G: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
+  H: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300",
+  I: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+  J: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  K: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+  L: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+  M: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+  N: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300",
+  O: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300",
+  P: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+  Q: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
+  R: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+  S: "bg-lime-100 text-lime-700 dark:bg-lime-950 dark:text-lime-300",
+  T: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+  U: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
+  V: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300",
+  W: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  X: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+  Y: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+  Z: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950 dark:text-fuchsia-300",
+};
+
+const defaultAvatarColor =
+  "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300";
+
 export default function ClientCard({
   client,
   onEdit,
@@ -41,11 +74,22 @@ export default function ClientCard({
     .join("")
     .toUpperCase();
 
+  const firstLetter = client.name
+    .trim()
+    .charAt(0)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+
+  const avatarColor = avatarColors[firstLetter] ?? defaultAvatarColor;
+
   return (
     <article className="group flex min-w-0 items-center gap-3 border-b border-neutral-100 bg-white px-4 py-3 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:bg-neutral-800/50">
 
       {/* Avatar */}
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-50 text-sm font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+      <div
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${avatarColor}`}
+      >
         {initials || "C"}
       </div>
 
