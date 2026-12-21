@@ -1,6 +1,7 @@
 
 
-import { Clock3 } from "lucide-react";
+import { Clock3, CalendarDays, Plus, ChevronRight } from "lucide-react";
+import { motion } from "motion/react";
 import type { AgendaAppointment } from "../types/agenda.types";
 
 interface Props {
@@ -31,18 +32,38 @@ const getAppointmentTime = (scheduledAt: string) => {
 };
 
 const statusStyles = {
-  SCHEDULED: "bg-blue-50 text-blue-700 border-blue-200",
-  COMPLETED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  CANCELLED: "bg-neutral-100 text-neutral-500 border-neutral-200",
-  DECLINED: "bg-rose-50 text-rose-700 border-rose-200",
+  SCHEDULED: {
+    label: "Programada",
+    badge: "bg-blue-50 text-blue-700 ring-blue-200",
+    dot: "bg-blue-500",
+    border: "border-l-blue-500",
+  },
+  COMPLETED: {
+    label: "Completada",
+    badge: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    dot: "bg-emerald-500",
+    border: "border-l-emerald-500",
+  },
+  CANCELLED: {
+    label: "Cancelada",
+    badge: "bg-neutral-100 text-neutral-500 ring-neutral-200",
+    dot: "bg-neutral-400",
+    border: "border-l-neutral-400",
+  },
+  DECLINED: {
+    label: "Rechazada",
+    badge: "bg-rose-50 text-rose-700 ring-rose-200",
+    dot: "bg-rose-500",
+    border: "border-l-rose-500",
+  },
 } as const;
 
-const statusLabels = {
-  SCHEDULED: "Programada",
-  COMPLETED: "Completada",
-  CANCELLED: "Cancelada",
-  DECLINED: "Rechazada",
-} as const;
+const serviceColors = [
+  "bg-violet-50 text-violet-700",
+  "bg-pink-50 text-pink-700",
+  "bg-amber-50 text-amber-700",
+  "bg-teal-50 text-teal-700",
+];
 
 function AppointmentCard({
   appointment,
@@ -52,45 +73,70 @@ function AppointmentCard({
   onClick: () => void;
 }) {
   const time = getAppointmentTime(appointment.scheduledAt);
+  const status = statusStyles[appointment.status];
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
-      className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 text-left transition hover:border-neutral-400 hover:shadow-sm"
+      whileTap={{ scale: 0.985 }}
+      transition={{ duration: 0.12 }}
+      className={`
+        group relative w-full min-w-0 overflow-hidden
+        rounded-xl border border-neutral-200
+        border-l-[3px] ${status.border}
+        bg-white p-3.5 text-left
+        transition-all duration-150
+        hover:border-neutral-300 hover:shadow-md
+        focus-visible:outline-none focus-visible:ring-2
+        focus-visible:ring-blue-400
+        dark:border-neutral-800 dark:bg-neutral-900
+        dark:hover:border-neutral-700
+      `}
     >
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <p className="truncate text-sm font-semibold text-neutral-900">
-          {appointment.clientName}
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+            {appointment.clientName}
+          </p>
+
+          {time && (
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
+              <Clock3 size={13} />
+              <span className="tabular-nums">{time}</span>
+            </div>
+          )}
+        </div>
 
         <span
-          className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${
-            statusStyles[appointment.status]
-          }`}
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${status.badge}`}
         >
-          {statusLabels[appointment.status]}
+          {status.label}
         </span>
       </div>
 
-      <div className="space-y-1">
-        {appointment.services.map((service, index) => (
-          <p
-            key={`${appointment.id}-${index}`}
-            className="truncate text-xs text-neutral-500"
-          >
-            {service}
-          </p>
-        ))}
-      </div>
-
-      {time && (
-        <div className="mt-3 flex items-center gap-1 text-xs text-neutral-400">
-          <Clock3 size={13} />
-          {time}
+      {appointment.services.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {appointment.services.map((service, index) => (
+            <span
+              key={`${appointment.id}-${index}`}
+              className={`max-w-full truncate rounded-md px-2 py-1 text-[11px] font-medium ${
+                serviceColors[index % serviceColors.length]
+              }`}
+            >
+              {service}
+            </span>
+          ))}
         </div>
       )}
-    </button>
+
+      <div className="mt-3 flex items-center justify-end">
+        <span className="flex items-center gap-1 text-[11px] font-medium text-neutral-400 transition-colors group-hover:text-neutral-700 dark:group-hover:text-neutral-200">
+          Ver detalles
+          <ChevronRight size={13} />
+        </span>
+      </div>
+    </motion.button>
   );
 }
 
@@ -107,9 +153,7 @@ export default function DayTimeline({
 
     if (!time) return groups;
 
-    if (!groups[time]) {
-      groups[time] = [];
-    }
+    if (!groups[time]) groups[time] = [];
 
     groups[time].push(appointment);
 
@@ -120,24 +164,25 @@ export default function DayTimeline({
 
   if (hours.length === 0) {
     return (
-      <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
-          <Clock3 size={23} />
+      <div className="flex flex-col items-center rounded-2xl border border-dashed border-neutral-300 bg-white px-5 py-14 text-center dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300">
+          <CalendarDays size={25} />
         </div>
 
-        <h3 className="mt-4 font-semibold text-neutral-900">
-          No hay citas para este día
+        <h3 className="mt-4 text-base font-semibold text-neutral-900 dark:text-white">
+          Tu día está libre
         </h3>
 
-        <p className="mt-1 text-sm text-neutral-500">
-          Las citas que registres aparecerán aquí.
+        <p className="mt-1 max-w-xs text-sm text-neutral-500">
+          Todavía no tienes citas programadas para este día.
         </p>
 
         <button
           type="button"
           onClick={() => onCreate("09:00")}
-          className="mt-5 rounded-xl bg-neutral-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-700"
+          className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 active:scale-[0.98] dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
         >
+          <Plus size={17} />
           Crear primera cita
         </button>
       </div>
@@ -145,9 +190,9 @@ export default function DayTimeline({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-      {hours.map((hour) => {
-        const items = grouped[hour].sort(
+    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+      {hours.map((hour, index) => {
+        const items = [...grouped[hour]].sort(
           (a, b) =>
             new Date(a.scheduledAt).getTime() -
             new Date(b.scheduledAt).getTime()
@@ -157,18 +202,30 @@ export default function DayTimeline({
         const remaining = items.length - visible.length;
 
         return (
-          <div
+          <motion.div
             key={hour}
-            className="grid grid-cols-[76px_minmax(0,1fr)] border-b border-neutral-100 last:border-b-0"
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.2,
+              delay: Math.min(index * 0.025, 0.15),
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="grid grid-cols-[64px_minmax(0,1fr)] border-b border-neutral-100 last:border-b-0 dark:border-neutral-800 sm:grid-cols-[76px_minmax(0,1fr)]"
           >
-            <div className="border-r border-neutral-100 px-3 py-4">
-              <p className="text-sm font-semibold tabular-nums text-neutral-800">
+            {/* Hora */}
+            <div className="flex flex-col items-center border-r border-neutral-100 px-1 py-4 dark:border-neutral-800 sm:px-3">
+              <span className="text-sm font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
                 {hour}
-              </p>
+              </span>
+              <span className="mt-1 text-[10px] text-neutral-400">
+                Hora
+              </span>
             </div>
 
-            <div className="min-w-0 p-3">
-              <div className="grid grid-cols-1 gap-2 xl:grid-cols-3">
+            {/* Citas */}
+            <div className="min-w-0 p-2.5 sm:p-3">
+              <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
                 {visible.map((appointment) => (
                   <AppointmentCard
                     key={appointment.id}
@@ -181,15 +238,15 @@ export default function DayTimeline({
                   <button
                     type="button"
                     onClick={() => onSelectGroup(hour, items)}
-                    aria-label={`Ver las ${items.length} citas de las ${hour}`}
-                    className="flex min-h-20 items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-sm font-semibold text-neutral-600 transition hover:border-neutral-500 hover:bg-neutral-100"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-dashed border-blue-200 bg-blue-50/60 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 active:scale-[0.99] dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
                   >
-                    +{remaining} más
+                    Ver {remaining} citas más
+                    <ChevronRight size={15} />
                   </button>
                 )}
               </div>
             </div>
-          </div>
+          </motion.div>
         );
       })}
     </div>

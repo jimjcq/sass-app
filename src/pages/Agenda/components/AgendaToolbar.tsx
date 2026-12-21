@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarRange,
 } from "lucide-react";
+import { motion } from "motion/react";
 
 export type AgendaView = "day" | "month";
 
@@ -16,19 +17,30 @@ interface Props {
   onDateChange: (date: Date) => void;
 }
 
+const dateFormatter = new Intl.DateTimeFormat("es-PE", {
+  weekday: "short",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "America/Lima",
+});
+
+const monthFormatter = new Intl.DateTimeFormat("es-PE", {
+  month: "long",
+  year: "numeric",
+  timeZone: "America/Lima",
+});
+
 export default function AgendaToolbar({
   view,
   date,
   onViewChange,
   onDateChange,
 }: Props) {
-  const formattedDate = new Intl.DateTimeFormat("es-PE", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "America/Lima",
-  }).format(date);
+  const formattedDate =
+    view === "day"
+      ? dateFormatter.format(date)
+      : monthFormatter.format(date);
 
   const changeDate = (amount: number) => {
     const next = new Date(date);
@@ -42,66 +54,113 @@ export default function AgendaToolbar({
     onDateChange(next);
   };
 
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex items-center gap-3">
-        <div className="flex items-center rounded-xl border border-neutral-200">
-          <button
-            onClick={() => changeDate(-1)}
-            className="p-2.5 text-neutral-600 transition hover:bg-neutral-100"
-            aria-label="Anterior"
-          >
-            <ChevronLeft size={18} />
-          </button>
+  const goToday = () => {
+    onDateChange(new Date());
+  };
 
-          <button
-            onClick={() => changeDate(1)}
-            className="border-l border-neutral-200 p-2.5 text-neutral-600 transition hover:bg-neutral-100"
-            aria-label="Siguiente"
-          >
-            <ChevronRight size={18} />
-          </button>
+  return (
+    <section className="rounded-2xl border border-neutral-200/80 bg-white p-3 shadow-sm shadow-neutral-900/[0.02] dark:border-neutral-800 dark:bg-neutral-900 sm:p-4">
+
+      {/* Navegación de fechas */}
+      <div className="flex items-center justify-between gap-3">
+
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex shrink-0 items-center rounded-xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900">
+            <button
+              type="button"
+              onClick={() => changeDate(-1)}
+              aria-label="Fecha anterior"
+              className="flex h-10 w-9 items-center justify-center rounded-l-xl text-neutral-600 transition-colors hover:bg-neutral-100 active:bg-neutral-200 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            >
+              <ChevronLeft size={19} />
+            </button>
+
+            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-700" />
+
+            <button
+              type="button"
+              onClick={() => changeDate(1)}
+              aria-label="Fecha siguiente"
+              className="flex h-10 w-9 items-center justify-center rounded-r-xl text-neutral-600 transition-colors hover:bg-neutral-100 active:bg-neutral-200 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            >
+              <ChevronRight size={19} />
+            </button>
+          </div>
+
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold capitalize text-neutral-900 dark:text-white">
+              {formattedDate}
+            </p>
+            {view === "day" && (
+              <p className="mt-0.5 text-[11px] text-neutral-400">
+                Vista diaria
+              </p>
+            )}
+          </div>
         </div>
 
         <button
-          onClick={() => onDateChange(new Date())}
-          className="rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50"
+          type="button"
+          onClick={goToday}
+          className="h-9 shrink-0 rounded-lg bg-violet-50 px-3 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100 active:scale-[0.97] dark:bg-violet-950 dark:text-violet-300 dark:hover:bg-violet-900"
         >
           Hoy
         </button>
-
-        <div className="hidden sm:block">
-          <p className="text-sm font-semibold capitalize text-neutral-900">
-            {formattedDate}
-          </p>
-        </div>
       </div>
 
-      <div className="flex rounded-xl bg-neutral-100 p-1">
+      {/* Selector de vista */}
+      <div className="mt-3 flex rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
         <button
+          type="button"
           onClick={() => onViewChange("day")}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+          className={`relative flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
             view === "day"
-              ? "bg-white text-neutral-900 shadow-sm"
-              : "text-neutral-500 hover:text-neutral-900"
+              ? "text-violet-700 dark:text-violet-300"
+              : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
           }`}
         >
-          <CalendarDays size={16} />
-          Día
+          {view === "day" && (
+            <motion.div
+              layoutId="agenda-view-indicator"
+              className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-neutral-700"
+              transition={{
+                type: "spring",
+                stiffness: 450,
+                damping: 35,
+              }}
+            />
+          )}
+
+          <CalendarDays size={17} className="relative z-10" />
+          <span className="relative z-10">Día</span>
         </button>
 
         <button
+          type="button"
           onClick={() => onViewChange("month")}
-          className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+          className={`relative flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
             view === "month"
-              ? "bg-white text-neutral-900 shadow-sm"
-              : "text-neutral-500 hover:text-neutral-900"
+              ? "text-violet-700 dark:text-violet-300"
+              : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
           }`}
         >
-          <CalendarRange size={16} />
-          Mes
+          {view === "month" && (
+            <motion.div
+              layoutId="agenda-view-indicator"
+              className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-neutral-700"
+              transition={{
+                type: "spring",
+                stiffness: 450,
+                damping: 35,
+              }}
+            />
+          )}
+
+          <CalendarRange size={17} className="relative z-10" />
+          <span className="relative z-10">Mes</span>
         </button>
       </div>
-    </div>
+    </section>
   );
 }
+
