@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import {
+  lookupClients,
   createClient,
   type Client,
   type ClientFormData,
@@ -168,7 +169,6 @@ export default function AppointmentClientSelectorModal({
   if (!open) return null;
 
   const identifierType = getIdentifierType(identifier);
-  const searchType = getIdentifierType(search);
 
   return (
     <div
