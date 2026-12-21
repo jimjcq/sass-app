@@ -11,28 +11,13 @@ import { useClients } from "./hooks/useClients";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-const pageVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      duration: 0.25,
-      ease,
-      staggerChildren: 0.06,
-    },
-  },
-};
-
 const sectionVariants = {
-  hidden: {
-    opacity: 0,
-    y: 8,
-  },
+  hidden: { opacity: 0, y: 6 },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.32,
+      duration: 0.28,
       ease,
     },
   },
@@ -42,48 +27,41 @@ export default function ClientesPage() {
   const clients = useClients();
 
   return (
-    <main className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
+    <main className="min-h-screen bg-neutral-50 pb-28 dark:bg-neutral-950">
 
-      <motion.div
-        variants={pageVariants}
-        initial="hidden"
-        animate="visible"
-        className="mx-auto w-full max-w-7xl space-y-0 md:space-y-6 md:p-8"
-      >
+      <div className="mx-auto w-full max-w-7xl md:p-8">
 
         {/* Encabezado */}
-        <motion.div
+        <motion.header
+          initial="hidden"
+          animate="visible"
           variants={sectionVariants}
-          className="px-4 pt-4 md:px-0 md:pt-0"
+          className="px-4 pb-4 pt-5 md:px-0 md:pt-0"
         >
           <ClientsHeader onNew={clients.openNew} />
-        </motion.div>
+        </motion.header>
 
         {/* Buscador */}
-        <motion.div
-          variants={sectionVariants}
-          className="sticky top-0 z-20 border-b border-neutral-100 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950 md:static md:border-0 md:bg-transparent md:p-0"
-        >
+        <div className="sticky top-0 z-20 border-y border-neutral-100 bg-neutral-50/95 px-4 py-3 backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/95 md:static md:mb-5 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
           <ClientsSearch
             value={clients.search}
             onChange={clients.handleSearch}
           />
-        </motion.div>
+        </div>
 
         {/* Error */}
         {clients.error && !clients.showForm && (
-          <motion.div
-            variants={sectionVariants}
-            className="mx-4 my-2 rounded-xl bg-red-50 p-3 text-sm text-red-700 md:mx-0"
-          >
+          <div className="mx-4 my-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300 md:mx-0">
             {clients.error}
-          </motion.div>
+          </div>
         )}
 
         {/* Lista */}
-        <motion.div
+        <motion.section
+          initial="hidden"
+          animate="visible"
           variants={sectionVariants}
-          className="overflow-hidden border-y border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 md:rounded-2xl md:border md:shadow-sm"
+          className="overflow-hidden border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 md:rounded-2xl md:border md:shadow-sm"
         >
           <ClientsList
             clients={clients.clients}
@@ -95,7 +73,7 @@ export default function ClientesPage() {
             onDeactivate={clients.handleDeactivate}
             onDetails={clients.openAdvanceDetails}
           />
-        </motion.div>
+        </motion.section>
 
         {/* Modales */}
         <ClientFormModal
@@ -114,7 +92,7 @@ export default function ClientesPage() {
           onClose={clients.closeAdvanceDetails}
         />
 
-      </motion.div>
+      </div>
     </main>
   );
 }

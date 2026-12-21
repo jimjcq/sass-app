@@ -22,7 +22,6 @@ const months = [
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
-// Colores asignados según la primera letra
 const avatarColors: Record<string, string> = {
   A: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
   B: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
@@ -66,6 +65,13 @@ export default function ClientCard({
       ? `${client.birthdayDay} de ${months[client.birthdayMonth - 1]}`
       : "Cumpleaños no registrado";
 
+  const firstLetter = client.name
+    .trim()
+    .charAt(0)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+
   const initials = client.name
     .trim()
     .split(/\s+/)
@@ -74,65 +80,57 @@ export default function ClientCard({
     .join("")
     .toUpperCase();
 
-  const firstLetter = client.name
-    .trim()
-    .charAt(0)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase();
-
   const avatarColor = avatarColors[firstLetter] ?? defaultAvatarColor;
+  const isActive = client.status === "ACTIVE";
 
   return (
-    <article className="group flex min-w-0 items-center gap-3 border-b border-neutral-100 bg-white px-4 py-3 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:bg-neutral-800/50">
+    <article className="group flex min-h-[76px] min-w-0 items-center gap-3 bg-white px-3 py-3 transition-colors duration-150 hover:bg-neutral-50 active:bg-neutral-100/70 dark:bg-neutral-900 dark:hover:bg-neutral-800/60 dark:active:bg-neutral-800 sm:px-4">
 
       {/* Avatar */}
       <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${avatarColor}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${avatarColor}`}
       >
         {initials || "C"}
       </div>
 
       {/* Información */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <h3 className="truncate text-[14px] font-semibold text-neutral-900 dark:text-white">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
             {client.name}
           </h3>
 
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${
-              client.status === "ACTIVE"
-                ? "bg-green-500"
-                : "bg-neutral-300"
+              isActive ? "bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-600"
             }`}
-            title={client.status === "ACTIVE" ? "Activa" : "Inactiva"}
+            title={isActive ? "Activa" : "Inactiva"}
           />
         </div>
 
-        <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
-          <Phone size={12} />
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+          <Phone size={12} className="shrink-0" />
           <span className="truncate">
             {client.phone || "Sin teléfono"}
           </span>
         </div>
 
-        <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-400">
-          <CalendarDays size={12} />
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-neutral-400 dark:text-neutral-500">
+          <CalendarDays size={12} className="shrink-0" />
           <span className="truncate">{birthday}</span>
         </div>
       </div>
 
       {/* Acciones */}
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           onClick={() => onDetails(client)}
           title="Detalles y saldo"
           aria-label={`Detalles y saldo de ${client.name}`}
-          className="rounded-full p-2.5 text-neutral-500 transition hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-950"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-500 transition-colors hover:bg-amber-50 hover:text-amber-700 active:scale-95 dark:text-neutral-400 dark:hover:bg-amber-950/50 dark:hover:text-amber-300"
         >
-          <Wallet size={18} />
+          <Wallet size={18} strokeWidth={1.8} />
         </button>
 
         <button
@@ -140,9 +138,9 @@ export default function ClientCard({
           onClick={() => onEdit(client)}
           title="Editar cliente"
           aria-label={`Editar ${client.name}`}
-          className="rounded-full p-2.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
         >
-          <Pencil size={17} />
+          <Pencil size={17} strokeWidth={1.8} />
         </button>
 
         <button
@@ -150,7 +148,7 @@ export default function ClientCard({
           onClick={() => onDeactivate(client)}
           title="Desactivar cliente"
           aria-label={`Desactivar ${client.name}`}
-          className="hidden rounded-full p-2.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600 sm:block"
+          className="hidden h-9 w-9 items-center justify-center rounded-xl text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 active:scale-95 dark:hover:bg-red-950/40 sm:flex"
         >
           <X size={17} />
         </button>
