@@ -10,20 +10,18 @@ interface Props {
 export default function AgendaHeader({ onCreate }: Props) {
   return (
     <header className="flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-            <CalendarDays size={21} strokeWidth={2} />
-          </div>
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white">
+          <CalendarDays size={22} strokeWidth={1.9} />
+        </div>
 
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
-              Agenda
-            </h1>
-            <p className="mt-0.5 text-xs text-neutral-500 sm:text-sm">
-              Organiza tus citas
-            </p>
-          </div>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
+            Agenda
+          </h1>
+          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400 sm:text-sm">
+            Organiza tus citas
+          </p>
         </div>
       </div>
 
@@ -40,7 +38,7 @@ export default function AgendaHeader({ onCreate }: Props) {
           transition-colors duration-150
           hover:bg-neutral-800
           focus-visible:outline-none focus-visible:ring-2
-          focus-visible:ring-violet-500 focus-visible:ring-offset-2
+          focus-visible:ring-neutral-400 focus-visible:ring-offset-2
           dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200
         "
       >
