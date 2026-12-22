@@ -1,6 +1,6 @@
 
 
-import { Layers, Plus} from "lucide-react";
+import { Layers, Plus } from "lucide-react";
 import { motion } from "motion/react";
 
 interface Props {
@@ -18,7 +18,7 @@ export default function ClientsHeader({ onNew }: Props) {
         </span>
       </div>
 
-      {/* Título y descripción */}
+      {/* Título */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
           Clientes
@@ -29,17 +29,17 @@ export default function ClientsHeader({ onNew }: Props) {
         </p>
       </div>
 
-      {/* Acción principal */}
+      {/* Botón compacto */}
       <motion.button
         type="button"
         onClick={onNew}
-        whileTap={{ scale: 0.985 }}
+        whileTap={{ scale: 0.97 }}
         transition={{ duration: 0.15 }}
         className="
-          flex h-13 w-full items-center justify-center gap-2
-          rounded-2xl bg-neutral-950 px-5
-          text-base font-semibold text-white
-          shadow-sm transition-colors
+          inline-flex h-11 w-fit items-center justify-center gap-2
+          self-start rounded-xl bg-neutral-950
+          px-5 text-sm font-semibold text-white
+          shadow-sm transition-colors duration-150
           hover:bg-neutral-800
           focus-visible:outline-none focus-visible:ring-2
           focus-visible:ring-neutral-400 focus-visible:ring-offset-2
@@ -47,7 +47,7 @@ export default function ClientsHeader({ onNew }: Props) {
           dark:hover:bg-neutral-200
         "
       >
-        <Plus size={21} strokeWidth={2.2} />
+        <Plus size={19} strokeWidth={2.2} />
         Nuevo cliente
       </motion.button>
     </header>
