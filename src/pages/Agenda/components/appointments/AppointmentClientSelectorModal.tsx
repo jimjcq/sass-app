@@ -28,10 +28,10 @@ interface Props {
   onSelect: (client: Client) => void;
 }
 
-function getIdentifierType(value: string): "phone" | "waId" | null {
+function getIdentifierType(value: string): "phone" | "waId" | "username" | null {
   const term = value.trim();
 
-  if (/^@[a-zA-Z0-9._-]+$/.test(term)) return "waId";
+  if (/^@[a-zA-Z0-9._-]+$/.test(term)) return "username";
   if (/^\+?\d+$/.test(term)) return "phone";
 
   return null;
@@ -141,16 +141,18 @@ export default function AppointmentClientSelectorModal({
     try {
       setSaving(true);
       setError(null);
-
-      const data: ClientFormData = {
-        name: cleanName,
-        phone: type === "phone" ? cleanIdentifier : undefined,
-        waId: type === "waId" ? cleanIdentifier : undefined,
-        dni: undefined,
-        bsuid: undefined,
-        birthdayDay: null,
-        birthdayMonth: null,
-      };
+const data: ClientFormData = {
+  name: cleanName,
+  phone: type === "phone" ? cleanIdentifier : undefined,
+  waId: undefined,
+  username: type === "username"
+    ? cleanIdentifier.replace(/^@/, "")
+    : undefined,
+  bsuid: undefined,
+  dni: undefined,
+  birthdayDay: null,
+  birthdayMonth: null,
+};
 
       const created = await createClient(data);
 
@@ -350,16 +352,37 @@ export default function AppointmentClientSelectorModal({
                             <UserRound size={20} />
                           </div>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-neutral-900">
-                              {client.name}
-                            </p>
-                            <p className="mt-1 truncate text-xs text-neutral-500">
-                              {[client.phone, client.waId]
-                                .filter(Boolean)
-                                .join(" · ") || "Sin identificador"}
-                            </p>
-                          </div>
+<div className="min-w-0 flex-1">
+  <p className="truncate text-sm font-semibold text-neutral-900">
+    {client.name}
+  </p>
+
+  <div className="mt-1 space-y-1">
+    {client.phone && (
+      <p className="truncate text-xs text-neutral-500">
+        Teléfono: {client.phone}
+      </p>
+    )}
+
+    {client.waId && (
+      <p className="truncate text-xs text-neutral-500">
+        WAID: {client.waId}
+      </p>
+    )}
+
+    {client.username && (
+      <p className="truncate text-xs text-neutral-500">
+        Username: @{client.username.replace(/^@/, "")}
+      </p>
+    )}
+
+    {client.bsuid && (
+      <p className="truncate text-xs text-neutral-500">
+        BSUID: {client.bsuid}
+      </p>
+    )}
+  </div>
+</div>
 
                           <div className="flex size-8 shrink-0 items-center justify-center rounded-xl text-neutral-300 transition group-hover:bg-white group-hover:text-violet-600">
                             <CheckCircle2 size={19} />
@@ -435,12 +458,12 @@ export default function AppointmentClientSelectorModal({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="client-identifier"
-                    className="mb-2 block text-sm font-semibold text-neutral-700"
-                  >
-                    Teléfono o WAID
-                  </label>
+<label
+  htmlFor="client-identifier"
+  className="mb-2 block text-sm font-semibold text-neutral-700"
+>
+  Teléfono o username
+</label>
 
                   <input
                     id="client-identifier"
@@ -448,7 +471,7 @@ export default function AppointmentClientSelectorModal({
                     onChange={(event) =>
                       handleIdentifierChange(event.target.value)
                     }
-                    placeholder="Ej. +51938104243 o @identificador"
+placeholder="Teléfono o username (@usuario)"
                     className="h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50/60 px-4 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 hover:border-neutral-300 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
                   />
 
@@ -457,7 +480,7 @@ export default function AppointmentClientSelectorModal({
                       <CheckCircle2 size={14} />
                       Se guardará como{" "}
                       <span className="font-semibold">
-                        {identifierType === "waId" ? "WAID" : "Teléfono"}
+{identifierType === "username" ? "Username" : "Teléfono"}
                       </span>
                     </div>
                   )}
