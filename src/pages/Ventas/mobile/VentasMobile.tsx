@@ -151,23 +151,18 @@ export default function VentasMobile({ sales }: Props) {
                     </label>
 
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center rounded-xl border border-neutral-200 bg-neutral-50 px-3">
-                        <ServicePriceInput
-                          price={item.price}
-                          minPrice={Number(item.service.price)}
-                          maxPrice={
-                            item.service.priceMax != null
-                              ? Number(item.service.priceMax)
-                              : Number(item.service.price)
-                          }
-                          onChange={(price) =>
-                            sales.updateServicePrice(
-                              item.service.id,
-                              price
-                            )
-                          }
-                        />
-                      </div>
+<ServicePriceInput
+  price={item.price}
+  minPrice={Number(item.service.price)}
+  maxPrice={
+    item.service.priceMax != null
+      ? Number(item.service.priceMax)
+      : Number(item.service.price)
+  }
+  onChange={(price) =>
+    sales.updateServicePrice(item.service.id, price)
+  }
+/>
 
                       <div className="text-right">
                         <p className="text-xs text-neutral-400">
