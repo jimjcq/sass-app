@@ -217,7 +217,7 @@ useEffect(() => {
   const selectedAppointments =
     appointmentsByDay[getDateKey(selectedDay)] ?? [];
 
-  const renderDay = (day: Date, mobile = false) => {
+const renderDay = (day: Date) => {
     const key = getDateKey(day);
     const dayAppointments = appointmentsByDay[key] ?? [];
     const isToday = key === todayKey;
