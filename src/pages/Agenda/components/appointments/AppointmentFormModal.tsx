@@ -1,3 +1,5 @@
+
+
 import type { Client } from "../../../../services/clients.service";
 import { useAppointmentForm } from "../../hooks/useAppointmentForm";
 
@@ -18,7 +20,6 @@ interface Props {
   onCreated: () => void;
 }
 
-
 export default function AppointmentFormModal({
   date,
   initialTime,
@@ -35,73 +36,110 @@ export default function AppointmentFormModal({
     onCreated,
   });
 
+  if (!visible) return null;
+
   return (
     <div
-      className={
-        visible
-          ? "fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4"
-          : "hidden"
-      }
+      className="
+        fixed inset-0 z-50
+        flex items-end justify-center
+        overflow-hidden bg-black/50
+        sm:items-center sm:p-4
+      "
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+        className="
+          flex h-[94dvh] w-full min-w-0 max-w-2xl
+          flex-col overflow-hidden
+          rounded-t-3xl bg-white shadow-2xl
+          sm:h-auto sm:max-h-[90dvh]
+          sm:rounded-2xl
+        "
         onClick={(event) => event.stopPropagation()}
       >
-        <AppointmentHeader onClose={onClose} />
+        {/* Header fijo */}
+        <div className="shrink-0">
+          <AppointmentHeader onClose={onClose} />
+        </div>
 
         <form
           onSubmit={form.handleSubmit}
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
-          <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
-            {form.error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {form.error}
-              </div>
-            )}
+          {/* Contenido con scroll vertical */}
+          <div
+            className="
+              min-h-0 min-w-0 flex-1
+              overflow-y-auto overflow-x-hidden
+              overscroll-contain
+              px-4 py-5
+              sm:px-6 sm:py-6
+            "
+            style={{
+              WebkitOverflowScrolling: "touch",
+              scrollbarGutter: "stable",
+            }}
+          >
+            <div className="mx-auto w-full min-w-0 max-w-full space-y-5 sm:space-y-6">
+              {form.error && (
+                <div className="max-w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 break-words">
+                  {form.error}
+                </div>
+              )}
 
-            {selectedClient && (
-              <AppointmentClientCard
-                client={selectedClient}
-                onChange={onChangeClient}
+              {selectedClient && (
+                <AppointmentClientCard
+                  client={selectedClient}
+                  onChange={onChangeClient}
+                />
+              )}
+
+              <AppointmentDateTime
+                date={form.appointmentDate}
+                time={form.appointmentTime}
+                onDateChange={form.setAppointmentDate}
+                onTimeChange={form.setAppointmentTime}
               />
-            )}
 
-            <AppointmentDateTime
-              date={form.appointmentDate}
-              time={form.appointmentTime}
-              onDateChange={form.setAppointmentDate}
-              onTimeChange={form.setAppointmentTime}
-            />
-
-            <AppointmentServices
-              services={form.services}
-              selectedIds={form.selectedServiceIds}
-              loading={form.loadingData}
-              onToggle={form.toggleService}
-            />
-
-            {form.selectedServices.length > 0 && (
-              <AppointmentSummary
-                count={form.selectedServices.length}
-                totalMin={form.totalPrice.min}
-                totalMax={form.totalPrice.max}
+              <AppointmentServices
+                services={form.services}
+                selectedIds={form.selectedServiceIds}
+                loading={form.loadingData}
+                onToggle={form.toggleService}
               />
-            )}
+
+              {form.selectedServices.length > 0 && (
+                <AppointmentSummary
+                  count={form.selectedServices.length}
+                  totalMin={form.totalPrice.min}
+                  totalMax={form.totalPrice.max}
+                />
+              )}
+            </div>
           </div>
 
-          <AppointmentFooter
-            saving={form.saving}
-            disabled={
-              form.loadingData ||
-              !selectedClient ||
-              form.selectedServiceIds.length === 0
-            }
-            onCancel={onClose}
-          />
+          {/* Footer fijo */}
+          <div
+            className="
+              z-10 shrink-0 border-t border-gray-100
+              bg-white
+              pb-[max(env(safe-area-inset-bottom),12px)]
+            "
+          >
+            <AppointmentFooter
+              saving={form.saving}
+              disabled={
+                form.loadingData ||
+                !selectedClient ||
+                form.selectedServiceIds.length === 0
+              }
+              onCancel={onClose}
+            />
+          </div>
         </form>
       </div>
     </div>
   );
 }
+
