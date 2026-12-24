@@ -167,20 +167,7 @@ export default function ClientFormModal({
           "
           style={{ WebkitOverflowScrolling: "touch" }}
         >
-          {/* Nombre */}
-          <label className={labelClass}>
-            Nombre <span className="text-red-500">*</span>
 
-            <input
-              required
-              minLength={2}
-              maxLength={120}
-              value={form.name}
-              onChange={(e) => update("name", e.target.value)}
-              placeholder="Nombre completo"
-              className={inputClass}
-            />
-          </label>
 
           {/* Datos personales */}
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
@@ -244,7 +231,20 @@ export default function ClientFormModal({
                 </span>
               )}
             </label>
+          {/* Nombre */}
+          <label className={labelClass}>
+            Nombre <span className="text-red-500">*</span>
 
+            <input
+              required
+              minLength={2}
+              maxLength={120}
+              value={form.name}
+              onChange={(e) => update("name", e.target.value)}
+              placeholder="Nombre completo"
+              className={inputClass}
+            />
+          </label>
             {/* Teléfono */}
             <label className={labelClass}>
               Teléfono
