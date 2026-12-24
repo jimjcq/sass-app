@@ -11,7 +11,7 @@ import DayTimeline from "./components/DayTimeline";
 import MonthCalendar from "./components/MonthCalendar";
 import AppointmentGroupModal from "./components/AppointmentGroupModal";
 import AppointmentFlowModal from "./components/appointments/AppointmentFlowModal";
-
+import AgendaWeekView from "./components/AgendaWeekView";
 import type { AgendaAppointment } from "./types/agenda.types";
 import { getAppointments } from "../../services/appointments.service";
 
@@ -63,16 +63,53 @@ function getDateKey(date: Date) {
 function getDateRange(date: Date, view: AgendaView) {
   const { year, month, day } = getLimaDateParts(date);
 
+  // Vista diaria
   if (view === "day") {
     return {
-      from: new Date(Date.UTC(year, month - 1, day, 5, 0, 0)),
-      to: new Date(Date.UTC(year, month - 1, day + 1, 5, 0, 0)),
+      from: new Date(Date.UTC(year, month - 1, day, 5)),
+      to: new Date(Date.UTC(year, month - 1, day + 1, 5)),
     };
   }
 
+  // Vista semanal: lunes a domingo
+  if (view === "week") {
+    const selectedDate = new Date(
+      Date.UTC(year, month - 1, day)
+    );
+
+    const weekday = selectedDate.getUTCDay();
+    const daysSinceMonday = weekday === 0 ? 6 : weekday - 1;
+
+    const monday = new Date(selectedDate);
+    monday.setUTCDate(monday.getUTCDate() - daysSinceMonday);
+
+    const nextMonday = new Date(monday);
+    nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
+
+    return {
+      from: new Date(
+        Date.UTC(
+          monday.getUTCFullYear(),
+          monday.getUTCMonth(),
+          monday.getUTCDate(),
+          5
+        )
+      ),
+      to: new Date(
+        Date.UTC(
+          nextMonday.getUTCFullYear(),
+          nextMonday.getUTCMonth(),
+          nextMonday.getUTCDate(),
+          5
+        )
+      ),
+    };
+  }
+
+  // Vista mensual
   return {
-    from: new Date(Date.UTC(year, month - 1, 1, 5, 0, 0)),
-    to: new Date(Date.UTC(year, month, 1, 5, 0, 0)),
+    from: new Date(Date.UTC(year, month - 1, 1, 5)),
+    to: new Date(Date.UTC(year, month, 1, 5)),
   };
 }
 
@@ -189,7 +226,10 @@ export default function AgendaPage() {
   const openCreate = (time = "09:00") => {
     setCreateTime(time);
   };
-
+const openCreateForDate = (selectedDate: Date) => {
+  setDate(selectedDate);
+  setCreateTime("09:00");
+};
   const closeAppointmentDetails = () => {
     setSelectedAppointment(null);
   };
@@ -262,48 +302,61 @@ export default function AgendaPage() {
         ) : (
           <>
             {/* Agenda diaria */}
-            {displayView === "day" ? (
-              <section className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-bold text-neutral-900">
-                      Citas del día
-                    </h2>
+{/* Vista diaria */}
+{displayView === "day" && (
+  <section className="space-y-4">
+    <div className="flex items-center justify-between">
+      <div>
+        <h2 className="text-lg font-bold text-neutral-900">
+          Citas del día
+        </h2>
 
-                    <p className="mt-1 text-sm text-neutral-500">
-                      {dateFormatter.format(displayDate)} ·{" "}
-                      {dayAppointments.length}{" "}
-                      {dayAppointments.length === 1
-                        ? "cita registrada"
-                        : "citas registradas"}
-                    </p>
-                  </div>
-                </div>
+        <p className="mt-1 text-sm text-neutral-500">
+          {dateFormatter.format(displayDate)} ·{" "}
+          {dayAppointments.length}{" "}
+          {dayAppointments.length === 1
+            ? "cita registrada"
+            : "citas registradas"}
+        </p>
+      </div>
+    </div>
 
-                <DayTimeline
-                  appointments={dayAppointments}
-                  onSelect={setSelectedAppointment}
-                  onSelectGroup={(time, groupAppointments) =>
-                    setSelectedGroup({
-                      time,
-                      appointments: groupAppointments,
-                    })
-                  }
-                  onCreate={openCreate}
-                />
-              </section>
-            ) : (
-              /* Calendario mensual */
-              <MonthCalendar
-                date={displayDate}
-                appointments={appointments}
-                onDateChange={setDate}
-                onSelectDay={(selectedDate) => {
-                  setDate(selectedDate);
-                  setView("day");
-                }}
-              />
-            )}
+    <DayTimeline
+      appointments={dayAppointments}
+      onSelect={setSelectedAppointment}
+      onSelectGroup={(time, groupAppointments) =>
+        setSelectedGroup({
+          time,
+          appointments: groupAppointments,
+        })
+      }
+      onCreate={openCreate}
+    />
+  </section>
+)}
+
+{/* Vista semanal */}
+{displayView === "week" && (
+  <AgendaWeekView
+    date={displayDate}
+    appointments={appointments}
+    onSelect={setSelectedAppointment}
+    onCreate={openCreateForDate}
+  />
+)}
+
+{/* Vista mensual */}
+{displayView === "month" && (
+  <MonthCalendar
+    date={displayDate}
+    appointments={appointments}
+    onDateChange={setDate}
+    onSelectDay={(selectedDate) => {
+      setDate(selectedDate);
+      setView("day");
+    }}
+  />
+)}
           </>
         )}
 
