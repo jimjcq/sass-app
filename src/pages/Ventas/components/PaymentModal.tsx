@@ -58,49 +58,34 @@ export default function PaymentModal({ sales }: Props) {
           </button>
         </div>
 
-        {/* RESUMEN DEL ADELANTO */}
-        {sales.advanceToUse > 0 && (
-          <div className="mx-5 mt-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4 sm:mx-7">
-            <div className="flex items-center gap-2">
-              <Wallet size={18} className="text-neutral-600" />
+{/* RESUMEN DEL ADELANTO */}
+{sales.advanceToUse > 0 && (
+  <div className="mx-5 mt-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 sm:mx-7">
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <Wallet size={16} className="shrink-0 text-neutral-500" />
 
-              <span className="text-sm font-semibold text-neutral-800">
-                Adelanto aplicado
-              </span>
-            </div>
+        <span className="text-sm font-medium text-neutral-700">
+          Adelanto aplicado
+        </span>
+      </div>
 
-            <div className="mt-3 flex justify-between text-sm">
-              <span className="text-neutral-500">
-                Total de venta
-              </span>
+      <span className="shrink-0 text-sm font-semibold tabular-nums text-green-700">
+        - S/ {sales.advanceToUse.toFixed(2)}
+      </span>
+    </div>
 
-              <span>
-                S/ {sales.total.toFixed(2)}
-              </span>
-            </div>
+    <div className="mt-2 flex items-center justify-between gap-3 border-t border-neutral-200 pt-2">
+      <span className="text-xs text-neutral-500">
+        Saldo por cobrar
+      </span>
 
-            <div className="mt-2 flex justify-between text-sm">
-              <span className="text-neutral-500">
-                Adelanto
-              </span>
-
-              <span className="font-medium text-green-700">
-                - S/ {sales.advanceToUse.toFixed(2)}
-              </span>
-            </div>
-
-            <div className="mt-3 flex justify-between border-t border-neutral-200 pt-3">
-              <span className="font-semibold text-neutral-700">
-                Pendiente de pago
-              </span>
-
-              <span className="text-lg font-bold text-neutral-900">
-                S/ {sales.amountToPay.toFixed(2)}
-              </span>
-            </div>
-          </div>
-        )}
-
+      <span className="text-base font-bold tabular-nums text-neutral-900">
+        S/ {sales.amountToPay.toFixed(2)}
+      </span>
+    </div>
+  </div>
+)}
         {/* CONTENIDO */}
         <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
 
