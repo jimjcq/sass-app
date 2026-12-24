@@ -105,9 +105,9 @@ export default function CreateClientModal({
     }));
   }
 
-  function fieldStatus(field: keyof FormData): FieldStatus {
-    if (focused === field) return "focused";
-    if (errors[field]) return "error";
+    function fieldStatus(field: keyof FormData): FieldStatus {
+      if (focused === field) return "focused";
+      if (touched[field] && errors[field]) return "error";
 
     if (field === "phone" && /^\d{9}$/.test(form.phone)) {
       return "valid";

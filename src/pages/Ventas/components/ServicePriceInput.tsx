@@ -1,5 +1,3 @@
-
-
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -39,11 +37,23 @@ export default function ServicePriceInput({
   }
 
   return (
-    <div className="flex items-center gap-1">
-      <span className="text-sm text-neutral-400">S/</span>
+    <div className="
+      inline-flex h-11 w-fit items-center
+      overflow-hidden rounded-xl
+      border border-neutral-200 bg-white
+      transition-colors
+      focus-within:border-neutral-400
+      focus-within:ring-2 focus-within:ring-neutral-100
+      dark:border-neutral-700 dark:bg-neutral-900
+      dark:focus-within:ring-neutral-800
+    ">
+      <span className="pl-3 text-sm font-medium text-neutral-400">
+        S/
+      </span>
 
       <input
         type="number"
+        inputMode="decimal"
         min={minPrice}
         max={maxPrice}
         step="0.01"
@@ -55,7 +65,14 @@ export default function ServicePriceInput({
             e.currentTarget.blur();
           }
         }}
-        className="w-24 rounded-lg border border-neutral-200 px-2 py-2 text-right text-sm font-semibold outline-none focus:border-neutral-500"
+        aria-label="Precio del servicio"
+        className="
+          h-full w-[88px] border-0 bg-transparent
+          px-2 text-right text-base font-semibold
+          text-neutral-900 outline-none
+          focus:ring-0
+          dark:text-white
+        "
       />
     </div>
   );
