@@ -9,12 +9,14 @@ export interface Client {
   phone: string | null;
   birthdayDay: number | null;
   birthdayMonth: number | null;
+  username: string | null;
   waId: string | null;
   bsuid: string | null;
   status: "ACTIVE" | "INACTIVE";
   createdAt: string;
   updatedAt: string;
 }
+
 export interface WhatsAppContactMatch {
   id: string;
   name: string | null;
@@ -29,12 +31,14 @@ export interface ClientLookupResult {
   clients: Client[];
   whatsappContacts: WhatsAppContactMatch[];
 }
+
 export interface ClientFormData {
   name: string;
   dni?: string;
   phone?: string;
   birthdayDay?: number | null;
   birthdayMonth?: number | null;
+  username?: string | null;
   waId?: string;
   bsuid?: string;
 }
@@ -45,7 +49,10 @@ export interface ClientsList {
   hasMore: boolean;
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
@@ -64,11 +71,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return result.data as T;
 }
 
-export function getClients(params: {
-  search?: string;
-  limit?: number;
-  cursor?: string;
-} = {}) {
+export function getClients(
+  params: {
+    search?: string;
+    limit?: number;
+    cursor?: string;
+  } = {}
+) {
   const query = new URLSearchParams();
 
   if (params.search) query.set("search", params.search);
@@ -85,7 +94,10 @@ export function createClient(data: ClientFormData) {
   });
 }
 
-export function updateClient(id: string, data: Partial<ClientFormData>) {
+export function updateClient(
+  id: string,
+  data: Partial<ClientFormData>
+) {
   return request<Client>(`/clients/${id}`, {
     method: "PATCH",
     body: JSON.stringify(data),
@@ -97,6 +109,7 @@ export function deactivateClient(id: string) {
     method: "DELETE",
   });
 }
+
 export function lookupClients(search: string) {
   const query = new URLSearchParams({ q: search });
 
@@ -104,3 +117,4 @@ export function lookupClients(search: string) {
     `/clients/lookup?${query.toString()}`
   );
 }
+

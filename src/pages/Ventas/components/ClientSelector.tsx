@@ -7,6 +7,8 @@ import {
   LoaderCircle,
   X,
   UserPlus,
+  Pencil,
+  AtSign,
 } from "lucide-react";
 
 import type { Client } from "../../../services/clients.service";
@@ -32,6 +34,7 @@ export default function ClientSelector({
   loading,
 }: ClientSelectorProps) {
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
 
   const hasSearch = search.trim().length > 0;
   const hasResults = clients.length > 0;
@@ -42,37 +45,70 @@ export default function ClientSelector({
     setCreateModalOpen(false);
   };
 
+  const handleClientUpdated = (client: Client) => {
+    onSelect(client);
+    setEditModalOpen(false);
+  };
+
   if (selectedClient) {
     return (
-      <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-200">
-            <UserRound size={19} />
+      <>
+        <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-200">
+              <UserRound size={19} />
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+              <p className="truncate text-sm font-semibold text-neutral-900">
+                {selectedClient.name}
+              </p>
+
+              <p className="text-xs text-neutral-500">
+                {selectedClient.phone ||
+                  selectedClient.dni ||
+                  "Sin teléfono ni DNI"}
+              </p>
+
+              {selectedClient.username && (
+                <p className="flex items-center gap-1 truncate text-xs font-medium text-neutral-600">
+                  <AtSign size={12} />
+                  {selectedClient.username.replace(/^@/, "")}
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-neutral-900">
-              {selectedClient.name}
-            </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setEditModalOpen(true)}
+              className="rounded-lg p-2 text-neutral-600 transition hover:bg-neutral-200"
+              aria-label="Editar clienta"
+              title="Editar clienta"
+            >
+              <Pencil size={17} />
+            </button>
 
-            <p className="text-xs text-neutral-500">
-              {selectedClient.phone ||
-                selectedClient.dni ||
-                "Sin teléfono ni DNI"}
-            </p>
+            <button
+              type="button"
+              onClick={onClear}
+              className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-200"
+              aria-label="Cambiar clienta"
+              title="Cambiar clienta"
+            >
+              <X size={18} />
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClear}
-          className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-200"
-          aria-label="Cambiar clienta"
-          title="Cambiar clienta"
-        >
-          <X size={18} />
-        </button>
-      </div>
+        <CreateClientModal
+          open={editModalOpen}
+          client={selectedClient}
+          onClose={() => setEditModalOpen(false)}
+          onUpdated={handleClientUpdated}
+        />
+      </>
     );
   }
 
@@ -122,7 +158,7 @@ export default function ClientSelector({
                         <UserRound size={17} />
                       </div>
 
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-neutral-900">
                           {client.name}
                         </p>
@@ -132,6 +168,13 @@ export default function ClientSelector({
                             .filter(Boolean)
                             .join(" · ") || "Sin datos adicionales"}
                         </p>
+
+                        {client.username && (
+                          <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-neutral-600">
+                            <AtSign size={11} />
+                            {client.username.replace(/^@/, "")}
+                          </p>
+                        )}
                       </div>
                     </button>
                   ))

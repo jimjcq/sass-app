@@ -8,10 +8,14 @@ import {
   CreditCard,
   Search,
   LoaderCircle,
+  CalendarDays,
+  AtSign,
+  Fingerprint,
 } from "lucide-react";
 
 import {
   createClient,
+  updateClient,
   type Client,
 } from "../../../services/clients.service";
 
@@ -27,43 +31,76 @@ import ClientFormField, {
 interface Props {
   open: boolean;
   initialValue?: string;
+  client?: Client | null;
   onClose: () => void;
-  onCreated: (client: Client) => void;
+  onCreated?: (client: Client) => void;
+  onUpdated?: (client: Client) => void;
 }
 
 interface FormData {
   phone: string;
   dni: string;
   name: string;
+  birthdayDay: string;
+  birthdayMonth: string;
+  username: string;
+  waId: string;
+  bsuid: string;
 }
+
+const emptyForm: FormData = {
+  phone: "",
+  dni: "",
+  name: "",
+  birthdayDay: "",
+  birthdayMonth: "",
+  username: "",
+  waId: "",
+  bsuid: "",
+};
 
 function getInitialData(value: string): FormData {
   const clean = value.trim();
 
   if (/^\d{8}$/.test(clean)) {
-    return { phone: "", dni: clean, name: "" };
+    return { ...emptyForm, dni: clean };
   }
 
   if (/^\d{9}$/.test(clean)) {
-    return { phone: clean, dni: "", name: "" };
+    return { ...emptyForm, phone: clean };
   }
 
-  return { phone: "", dni: "", name: clean };
+  return { ...emptyForm, name: clean };
 }
+
+function getClientData(client: Client): FormData {
+  return {
+    phone: client.phone ?? "",
+    dni: client.dni ?? "",
+    name: client.name ?? "",
+    birthdayDay: client.birthdayDay?.toString() ?? "",
+    birthdayMonth: client.birthdayMonth?.toString() ?? "",
+    username: client.username ?? "",
+    waId: client.waId ?? "",
+    bsuid: client.bsuid ?? "",
+  };
+}
+
+const inputClass =
+  "h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm outline-none transition focus:border-neutral-500";
 
 export default function CreateClientModal({
   open,
   initialValue = "",
+  client = null,
   onClose,
   onCreated,
+  onUpdated,
 }: Props) {
-  const [form, setForm] = useState<FormData>({
-    phone: "",
-    dni: "",
-    name: "",
-  });
+  const isEditing = Boolean(client);
 
-    const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [form, setForm] = useState<FormData>(emptyForm);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [focused, setFocused] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -74,20 +111,32 @@ export default function CreateClientModal({
   useEffect(() => {
     if (!open) return;
 
-    setForm(getInitialData(initialValue));
+    setForm(
+      client ? getClientData(client) : getInitialData(initialValue)
+    );
+
     setTouched({});
     setErrors({});
     setFocused(null);
     setReniecMessage("");
-  }, [open, initialValue]);
+  }, [open, client, initialValue]);
 
   if (!open) return null;
 
   function updateField(field: keyof FormData, value: string) {
-    const normalized =
-      field === "phone" || field === "dni"
-        ? value.replace(/\D/g, "")
-        : value;
+    let normalized = value;
+
+    if (field === "phone" || field === "dni") {
+      normalized = value.replace(/\D/g, "");
+    }
+
+    if (field === "birthdayDay" || field === "birthdayMonth") {
+      normalized = value.replace(/\D/g, "");
+    }
+
+    if (field === "username") {
+      normalized = value.replace(/^@/, "").replace(/\s/g, "");
+    }
 
     setForm((previous) => ({
       ...previous,
@@ -105,9 +154,9 @@ export default function CreateClientModal({
     }));
   }
 
-    function fieldStatus(field: keyof FormData): FieldStatus {
-      if (focused === field) return "focused";
-      if (touched[field] && errors[field]) return "error";
+  function fieldStatus(field: keyof FormData): FieldStatus {
+    if (focused === field) return "focused";
+    if (touched[field] && errors[field]) return "error";
 
     if (field === "phone" && /^\d{9}$/.test(form.phone)) {
       return "valid";
@@ -166,7 +215,8 @@ export default function CreateClientModal({
     const nextErrors: Record<string, string> = {};
 
     if (!/^9\d{8}$/.test(form.phone)) {
-      nextErrors.phone = "Ingresa un celular peruano válido de 9 dígitos.";
+      nextErrors.phone =
+        "Ingresa un celular peruano válido de 9 dígitos.";
     }
 
     if (!form.name.trim()) {
@@ -177,11 +227,37 @@ export default function CreateClientModal({
       nextErrors.dni = "El DNI debe contener exactamente 8 dígitos.";
     }
 
+    const hasBirthdayDay = Boolean(form.birthdayDay);
+    const hasBirthdayMonth = Boolean(form.birthdayMonth);
+
+    if (hasBirthdayDay !== hasBirthdayMonth) {
+      nextErrors.birthday =
+        "Debes completar tanto el día como el mes.";
+    } else if (hasBirthdayDay && hasBirthdayMonth) {
+      const day = Number(form.birthdayDay);
+      const month = Number(form.birthdayMonth);
+
+      if (
+        !Number.isInteger(day) ||
+        !Number.isInteger(month) ||
+        month < 1 ||
+        month > 12 ||
+        day < 1 ||
+        day > 31 ||
+        (month === 2 && day > 29) ||
+        ([4, 6, 9, 11].includes(month) && day > 30)
+      ) {
+        nextErrors.birthday = "La fecha de cumpleaños no es válida.";
+      }
+    }
+
     setErrors(nextErrors);
     setTouched({
       phone: true,
       dni: true,
       name: true,
+      birthdayDay: true,
+      birthdayMonth: true,
     });
 
     if (Object.keys(nextErrors).length > 0) return;
@@ -189,13 +265,29 @@ export default function CreateClientModal({
     setSaving(true);
 
     try {
-      const client = await createClient({
+      const data = {
         name: form.name.trim(),
         phone: form.phone,
-        ...(form.dni ? { dni: form.dni } : {}),
-      });
+        dni: form.dni,
+        birthdayDay: form.birthdayDay
+          ? Number(form.birthdayDay)
+          : null,
+        birthdayMonth: form.birthdayMonth
+          ? Number(form.birthdayMonth)
+          : null,
+        username: form.username.trim(),
+        waId: form.waId.trim(),
+        bsuid: form.bsuid.trim(),
+      };
 
-      onCreated(client);
+      if (client) {
+        const updatedClient = await updateClient(client.id, data);
+        onUpdated?.(updatedClient);
+      } else {
+        const newClient = await createClient(data);
+        onCreated?.(newClient);
+      }
+
       onClose();
     } catch (error) {
       setErrors((previous) => ({
@@ -203,7 +295,9 @@ export default function CreateClientModal({
         form:
           error instanceof Error
             ? error.message
-            : "No se pudo crear el cliente.",
+            : isEditing
+              ? "No se pudo actualizar la clienta."
+              : "No se pudo crear la clienta.",
       }));
     } finally {
       setSaving(false);
@@ -221,15 +315,18 @@ export default function CreateClientModal({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
-        <header className="flex items-center justify-between border-b border-neutral-100 px-6 py-5">
+        <header className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-6 py-5">
           <div>
             <h2 className="text-xl font-bold text-neutral-900">
-              Nuevo cliente
+              {isEditing ? "Editar cliente" : "Nuevo cliente"}
             </h2>
+
             <p className="mt-1 text-sm text-neutral-500">
-              Registra los datos de tu cliente.
+              {isEditing
+                ? "Actualiza la información de tu clienta."
+                : "Registra los datos de tu clienta."}
             </p>
           </div>
 
@@ -244,7 +341,7 @@ export default function CreateClientModal({
           </button>
         </header>
 
-        <div className="space-y-6 px-6 py-6">
+        <div className="space-y-5 overflow-y-auto px-6 py-6">
           <ClientFormField
             id="new-client-phone"
             name="phone"
@@ -325,6 +422,112 @@ export default function CreateClientModal({
             onValueChange={(value) => updateField("name", value)}
           />
 
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+              <CalendarDays size={15} />
+              Cumpleaños
+              <span className="text-xs font-normal text-neutral-400">
+                (opcional)
+              </span>
+            </label>
+
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="Día"
+                maxLength={2}
+                value={form.birthdayDay}
+                onChange={(event) =>
+                  updateField("birthdayDay", event.target.value)
+                }
+                className={inputClass}
+              />
+
+              <select
+                value={form.birthdayMonth}
+                onChange={(event) =>
+                  updateField("birthdayMonth", event.target.value)
+                }
+                className={inputClass}
+              >
+                <option value="">Mes</option>
+                {[
+                  "Enero",
+                  "Febrero",
+                  "Marzo",
+                  "Abril",
+                  "Mayo",
+                  "Junio",
+                  "Julio",
+                  "Agosto",
+                  "Septiembre",
+                  "Octubre",
+                  "Noviembre",
+                  "Diciembre",
+                ].map((month, index) => (
+                  <option key={month} value={index + 1}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {errors.birthday && (
+              <p className="text-xs text-red-600">{errors.birthday}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+              <AtSign size={15} />
+              Username de WhatsApp
+              <span className="text-xs font-normal text-neutral-400">
+                (opcional)
+              </span>
+            </label>
+
+            <div className="flex h-11 items-center rounded-xl border border-neutral-200 focus-within:border-neutral-500">
+              <span className="pl-3 text-sm text-neutral-400">@</span>
+              <input
+                value={form.username}
+                onChange={(event) =>
+                  updateField("username", event.target.value)
+                }
+                placeholder="usuario"
+                className="h-full min-w-0 flex-1 rounded-xl px-2 text-sm outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+              <Fingerprint size={15} />
+              Identificadores de WhatsApp
+              <span className="text-xs font-normal text-neutral-400">
+                (opcionales)
+              </span>
+            </label>
+
+            <input
+              value={form.waId}
+              onChange={(event) => updateField("waId", event.target.value)}
+              placeholder="waId"
+              className={inputClass}
+            />
+
+            <input
+              value={form.bsuid}
+              onChange={(event) => updateField("bsuid", event.target.value)}
+              placeholder="BSUID"
+              className={inputClass}
+            />
+
+            <p className="text-xs text-neutral-400">
+              Identificadores técnicos utilizados para vincular WhatsApp.
+            </p>
+          </div>
+
           {errors.form && (
             <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {errors.form}
@@ -332,7 +535,7 @@ export default function CreateClientModal({
           )}
         </div>
 
-        <footer className="flex items-center justify-end gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4">
+        <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-neutral-100 bg-neutral-50 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
@@ -350,7 +553,14 @@ export default function CreateClientModal({
             {saving && (
               <LoaderCircle size={16} className="animate-spin" />
             )}
-            {saving ? "Creando..." : "Crear cliente"}
+
+            {saving
+              ? isEditing
+                ? "Guardando..."
+                : "Creando..."
+              : isEditing
+                ? "Guardar cambios"
+                : "Crear cliente"}
           </button>
         </footer>
       </form>
