@@ -16,7 +16,8 @@ import {
 } from "../../../services/invoices.service";
 
 import {
-  getServices,
+  getFrequentServices,
+  searchServices,
   type Service,
 } from "../../../services/services.service";
 
@@ -73,8 +74,12 @@ export function useSales() {
   const [loadingClients, setLoadingClients] = useState(false);
 
   // SERVICIOS
-  const [services, setServices] = useState<Service[]>([]);
-  const [loadingServices, setLoadingServices] = useState(true);
+// SERVICIOS
+const [services, setServices] = useState<Service[]>([]);
+const [serviceSearch, setServiceSearch] = useState("");
+const [loadingServices, setLoadingServices] = useState(true);
+
+const serviceRequestRef = useRef(0);
 
   // CARRITO
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -104,7 +109,7 @@ export function useSales() {
 
   // BOLETAS
   const [invoices, setInvoices] = useState<InvoiceListItem[]>([]);
-  const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [loadingInvoices, setLoadingInvoices] = useState(true);
   const [hasMoreInvoices, setHasMoreInvoices] = useState(true);
   const [invoiceCursor, setInvoiceCursor] = useState<number | null>(null);
 // ADELANTOS
@@ -150,11 +155,41 @@ const advanceRequestRef = useRef(0);
   }
 
   // CARGA INICIAL
-  useEffect(() => {
-    loadInvoices(true);
-  }, []);
+// CARGA INICIAL
+useEffect(() => {
+  let active = true;
 
-  // CARGAR SIGUIENTES 20
+  loadingInvoicesRef.current = true;
+
+  getInvoices()
+    .then((result) => {
+      if (!active) return;
+
+      setInvoices(result.items);
+      setInvoiceCursor(result.nextCursor);
+      setHasMoreInvoices(result.hasMore);
+    })
+    .catch((err) => {
+      if (!active) return;
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudieron cargar las boletas."
+      );
+    })
+    .finally(() => {
+      loadingInvoicesRef.current = false;
+
+      if (active) {
+        setLoadingInvoices(false);
+      }
+    });
+
+  return () => {
+    active = false;
+  };
+}, []);  // CARGAR SIGUIENTES 20
   function loadMoreInvoices() {
     if (!loadingInvoicesRef.current && hasMoreInvoices) {
       loadInvoices();
@@ -194,38 +229,53 @@ const advanceRequestRef = useRef(0);
     setSelectedInvoice(null);
   }
 
-  // CARGAR SERVICIOS
-  useEffect(() => {
-    let active = true;
+// SERVICIOS FRECUENTES Y BÚSQUEDA
+useEffect(() => {
+  let active = true;
+  const requestId = ++serviceRequestRef.current;
+  const search = serviceSearch.trim();
 
-    async function loadServices() {
-      try {
-        setLoadingServices(true);
+  const timer = setTimeout(async () => {
+    try {
+      setLoadingServices(true);
 
-        const data = await getServices();
+      const data = search
+        ? await searchServices(search)
+        : await getFrequentServices();
 
-        if (active) {
-          setServices(data.filter((service) => service.isActive));
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "No se pudieron cargar los servicios.",
-          );
-        }
-      } finally {
-        if (active) setLoadingServices(false);
+      if (
+        active &&
+        serviceRequestRef.current === requestId
+      ) {
+        setServices(data.filter((service) => service.isActive));
+      }
+    } catch (err) {
+      if (
+        active &&
+        serviceRequestRef.current === requestId
+      ) {
+        setServices([]);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudieron cargar los servicios."
+        );
+      }
+    } finally {
+      if (
+        active &&
+        serviceRequestRef.current === requestId
+      ) {
+        setLoadingServices(false);
       }
     }
+  }, search ? 300 : 0);
 
-    loadServices();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  return () => {
+    active = false;
+    clearTimeout(timer);
+  };
+}, [serviceSearch]);
 
   // CARGAR MÉTODOS DE PAGO
   useEffect(() => {
@@ -714,9 +764,11 @@ const simpleTotal = roundMoney(amountToPay + simpleCommission);
     clearSelectedClient,
     loadingClients,
 
-    // SERVICIOS
-    services,
-    loadingServices,
+// SERVICIOS
+services,
+serviceSearch,
+setServiceSearch,
+loadingServices,
 
     // CARRITO
     cart,

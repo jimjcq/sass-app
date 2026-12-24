@@ -102,3 +102,10 @@ export const deactivateServiceCategory = (id: number) =>
   request<{ message: string }>(`/service-categories/${id}`, {
     method: "DELETE",
   });
+export const getFrequentServices = () =>
+  request<Service[]>("/services/frequent");
+
+export const searchServices = (search: string) =>
+  request<Service[]>(
+    `/services/search?q=${encodeURIComponent(search)}`
+  );

@@ -54,12 +54,13 @@ export default function VentasMobile({ sales }: Props) {
       {/* SERVICIOS */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-4">
         <h2 className="mb-4 font-semibold">Servicios</h2>
-
-        <ServiceCatalog
-          services={sales.services}
-          loading={sales.loadingServices}
-          onAdd={sales.addService}
-        />
+<ServiceCatalog
+  services={sales.services}
+  loading={sales.loadingServices}
+  search={sales.serviceSearch}
+  onSearch={sales.setServiceSearch}
+  onAdd={sales.addService}
+/>
       </section>
 
       {sales.error && (
