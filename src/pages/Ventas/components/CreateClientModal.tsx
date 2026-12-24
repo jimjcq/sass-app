@@ -11,6 +11,7 @@ import {
   CalendarDays,
   AtSign,
   Fingerprint,
+  ChevronDown,
 } from "lucide-react";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import {
@@ -135,7 +136,7 @@ export default function CreateClientModal({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [focused, setFocused] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+const [showAdvanced, setShowAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchingDni, setSearchingDni] = useState(false);
   const [reniecMessage, setReniecMessage] = useState("");
@@ -544,33 +545,71 @@ maxLength={20}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm font-medium text-neutral-700">
-              <Fingerprint size={15} />
-              Identificadores de WhatsApp
-              <span className="text-xs font-normal text-neutral-400">
-                (opcionales)
-              </span>
-            </label>
 
-            <input
-              value={form.waId}
-              onChange={(event) => updateField("waId", event.target.value)}
-              placeholder="waId"
-              className={inputClass}
-            />
 
-            <input
-              value={form.bsuid}
-              onChange={(event) => updateField("bsuid", event.target.value)}
-              placeholder="BSUID"
-              className={inputClass}
-            />
+<div className="overflow-hidden rounded-xl border border-neutral-200">
+  <button
+    type="button"
+    onClick={() => setShowAdvanced((previous) => !previous)}
+    className="flex w-full items-center justify-between gap-3 p-3.5 text-left transition hover:bg-neutral-50"
+  >
+    <div className="flex items-center gap-3">
+      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600">
+        <Fingerprint size={17} />
+      </div>
 
-            <p className="text-xs text-neutral-400">
-              Identificadores técnicos utilizados para vincular WhatsApp.
-            </p>
-          </div>
+      <div>
+        <p className="text-sm font-semibold text-neutral-800">
+          Configuración avanzada
+        </p>
+        <p className="text-xs text-neutral-400">
+          Identificadores técnicos de WhatsApp
+        </p>
+      </div>
+    </div>
+
+    <ChevronDown
+      size={18}
+      className={`shrink-0 text-neutral-400 transition-transform duration-200 ${
+        showAdvanced ? "rotate-180" : ""
+      }`}
+    />
+  </button>
+
+  {showAdvanced && (
+    <div className="space-y-3 border-t border-neutral-100 bg-neutral-50/70 p-4">
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-neutral-600">
+          WhatsApp ID (waId)
+        </label>
+        <input
+          value={form.waId}
+          onChange={(event) => updateField("waId", event.target.value)}
+          placeholder="WhatsApp ID"
+          className={inputClass}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-neutral-600">
+          BSUID
+        </label>
+        <input
+          value={form.bsuid}
+          onChange={(event) => updateField("bsuid", event.target.value)}
+          placeholder="BSUID"
+          className={inputClass}
+        />
+      </div>
+
+      <p className="text-xs text-neutral-400">
+        Estos campos son opcionales y se utilizan para vincular
+        identificadores de WhatsApp.
+      </p>
+    </div>
+  )}
+</div>
+
 
           {errors.form && (
             <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
