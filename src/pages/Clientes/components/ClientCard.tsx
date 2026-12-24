@@ -1,5 +1,5 @@
 
-
+import { AtSign } from "lucide-react";
 import {
   CalendarDays,
   Pencil,
@@ -114,7 +114,14 @@ export default function ClientCard({
             {client.phone || "Sin teléfono"}
           </span>
         </div>
-
+{client.username && (
+  <div className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-500">
+    <AtSign className="h-3.5 w-3.5 shrink-0" />
+    <span className="truncate font-medium text-neutral-700">
+      {client.username.replace(/^@/, "")}
+    </span>
+  </div>
+)}
         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-neutral-400 dark:text-neutral-500">
           <CalendarDays size={12} className="shrink-0" />
           <span className="truncate">{birthday}</span>

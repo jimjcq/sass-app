@@ -12,7 +12,7 @@ import {
   AtSign,
   Fingerprint,
 } from "lucide-react";
-
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import {
   createClient,
   updateClient,
@@ -58,7 +58,6 @@ const emptyForm: FormData = {
   waId: "",
   bsuid: "",
 };
-
 function getInitialData(value: string): FormData {
   const clean = value.trim();
 
@@ -66,13 +65,46 @@ function getInitialData(value: string): FormData {
     return { ...emptyForm, dni: clean };
   }
 
-  if (/^\d{9}$/.test(clean)) {
+  if (/^\+?[\d\s().-]+$/.test(clean) && /\d/.test(clean)) {
     return { ...emptyForm, phone: clean };
   }
 
   return { ...emptyForm, name: clean };
 }
+function validatePhone(value: string): {
+  valid: boolean;
+  message: string;
+} {
+  const phone = value.trim();
 
+  if (!phone) {
+    return {
+      valid: false,
+      message: "El número de teléfono es obligatorio.",
+    };
+  }
+
+  try {
+    const parsed = parsePhoneNumberFromString(phone, "PE");
+
+    if (!parsed || !parsed.isValid()) {
+      return {
+        valid: false,
+        message: "Ingresa un número de teléfono válido.",
+      };
+    }
+
+    return {
+      valid: true,
+      message: "Número válido.",
+    };
+  } catch {
+    return {
+      valid: false,
+      message: "Ingresa un número de teléfono válido.",
+    };
+  }
+}
 function getClientData(client: Client): FormData {
   return {
     phone: client.phone ?? "",
@@ -123,55 +155,67 @@ export default function CreateClientModal({
 
   if (!open) return null;
 
-  function updateField(field: keyof FormData, value: string) {
-    let normalized = value;
+function updateField(field: keyof FormData, value: string) {
+  let normalized = value;
 
-    if (field === "phone" || field === "dni") {
-      normalized = value.replace(/\D/g, "");
-    }
-
-    if (field === "birthdayDay" || field === "birthdayMonth") {
-      normalized = value.replace(/\D/g, "");
-    }
-
-    if (field === "username") {
-      normalized = value.replace(/^@/, "").replace(/\s/g, "");
-    }
-
-    setForm((previous) => ({
-      ...previous,
-      [field]: normalized,
-    }));
-
-    setTouched((previous) => ({
-      ...previous,
-      [field]: true,
-    }));
-
-    setErrors((previous) => ({
-      ...previous,
-      [field]: "",
-    }));
+  if (field === "phone") {
+    // Permitir números internacionales con +.
+    normalized = value
+      .replace(/[^\d+]/g, "")
+      .replace(/(?!^)\+/g, "");
   }
 
-  function fieldStatus(field: keyof FormData): FieldStatus {
-    if (focused === field) return "focused";
-    if (touched[field] && errors[field]) return "error";
-
-    if (field === "phone" && /^\d{9}$/.test(form.phone)) {
-      return "valid";
-    }
-
-    if (field === "dni" && /^\d{8}$/.test(form.dni)) {
-      return "valid";
-    }
-
-    if (field === "name" && form.name.trim().length >= 3) {
-      return "valid";
-    }
-
-    return "normal";
+  if (field === "dni") {
+    normalized = value.replace(/\D/g, "");
   }
+
+  if (field === "birthdayDay" || field === "birthdayMonth") {
+    normalized = value.replace(/\D/g, "");
+  }
+
+  if (field === "username") {
+    normalized = value.replace(/^@/, "").replace(/\s/g, "");
+  }
+
+  setForm((previous) => ({
+    ...previous,
+    [field]: normalized,
+  }));
+
+  setTouched((previous) => ({
+    ...previous,
+    [field]: true,
+  }));
+
+  setErrors((previous) => ({
+    ...previous,
+    [field]: "",
+  }));
+}
+
+function fieldStatus(field: keyof FormData): FieldStatus {
+  if (focused === field) return "focused";
+
+  if (touched[field] && errors[field]) return "error";
+
+  if (
+    field === "phone" &&
+    form.phone.trim() &&
+    validatePhone(form.phone).valid
+  ) {
+    return "valid";
+  }
+
+  if (field === "dni" && /^\d{8}$/.test(form.dni)) {
+    return "valid";
+  }
+
+  if (field === "name" && form.name.trim().length >= 3) {
+    return "valid";
+  }
+
+  return "normal";
+}
 
   async function handleDniLookup() {
     if (!/^\d{8}$/.test(form.dni)) return;
@@ -213,11 +257,11 @@ export default function CreateClientModal({
     event.preventDefault();
 
     const nextErrors: Record<string, string> = {};
+const phoneValidation = validatePhone(form.phone);
 
-    if (!/^9\d{8}$/.test(form.phone)) {
-      nextErrors.phone =
-        "Ingresa un celular peruano válido de 9 dígitos.";
-    }
+if (!phoneValidation.valid) {
+  nextErrors.phone = phoneValidation.message;
+}
 
     if (!form.name.trim()) {
       nextErrors.name = "Los nombres son obligatorios.";
@@ -350,8 +394,8 @@ export default function CreateClientModal({
             icon={<Phone size={15} />}
             placeholder="987 654 321"
             type="tel"
-            inputMode="numeric"
-            maxLength={9}
+inputMode="tel"
+maxLength={20}
             value={form.phone}
             status={fieldStatus("phone")}
             error={errors.phone}
