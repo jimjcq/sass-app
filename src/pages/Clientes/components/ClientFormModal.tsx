@@ -48,7 +48,19 @@ export default function ClientFormModal({
             <input value={form.phone ?? ""} onChange={(e) => update("phone", e.target.value)}
               className="w-full rounded-xl border border-neutral-200 p-3" />
           </label>
-
+<label className="space-y-1 text-sm sm:col-span-2">
+  Usuario de WhatsApp
+  <div className="flex items-center rounded-xl border border-neutral-200">
+    <span className="border-r border-neutral-200 px-3 text-neutral-500">@</span>
+    <input
+      value={form.username ?? ""}
+      onChange={(e) => update("username", e.target.value.replace(/^@/, ""))}
+      maxLength={100}
+      placeholder="usuario"
+      className="w-full rounded-r-xl p-3 outline-none"
+    />
+  </div>
+</label>
           <label className="space-y-1 text-sm">
             Día de cumpleaños
             <input type="number" min={1} max={31} value={form.birthdayDay ?? ""}
