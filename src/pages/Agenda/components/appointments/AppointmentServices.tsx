@@ -42,13 +42,13 @@ export default function AppointmentServices({
   );
 
   return (
-    <section>
-      <div className="mb-3 flex items-center justify-between">
+    <section className="w-full min-w-0">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-neutral-900">
           Servicios
         </h3>
 
-        <span className="text-xs text-neutral-400">
+        <span className="shrink-0 text-xs text-neutral-400">
           {selectedIds.length} seleccionados
         </span>
       </div>
@@ -59,9 +59,9 @@ export default function AppointmentServices({
           Cargando servicios...
         </div>
       ) : (
-        <div className="rounded-xl border border-neutral-200 p-4">
+        <div className="w-full min-w-0 rounded-xl border border-neutral-200 p-3 sm:p-4">
           {selectedServices.length === 0 ? (
-            <div className="py-3 text-center">
+            <div className="py-4 text-center">
               <p className="text-sm text-neutral-500">
                 Todavía no has seleccionado servicios.
               </p>
@@ -70,7 +70,7 @@ export default function AppointmentServices({
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="min-w-0 divide-y divide-neutral-100">
               {selectedServices.map((service) => {
                 const price = Number(service.price);
                 const priceMax = Number(
@@ -80,15 +80,15 @@ export default function AppointmentServices({
                 return (
                   <div
                     key={service.id}
-                    className="flex items-center justify-between gap-3"
+                    className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
                   >
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <Check
-                        size={15}
+                        size={16}
                         className="shrink-0 text-neutral-500"
                       />
 
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-neutral-900">
                           {service.name}
                         </p>
@@ -99,12 +99,12 @@ export default function AppointmentServices({
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <p className="text-sm font-semibold text-neutral-900">
+                      <p className="whitespace-nowrap text-sm font-semibold text-neutral-900">
                         S/ {formatPrice(price)}
                       </p>
 
                       {priceMax !== price && (
-                        <p className="text-xs text-neutral-400">
+                        <p className="whitespace-nowrap text-xs text-neutral-400">
                           Hasta S/ {formatPrice(priceMax)}
                         </p>
                       )}
@@ -115,13 +115,13 @@ export default function AppointmentServices({
             </div>
           )}
 
-          <div className="mt-4 border-t border-neutral-100 pt-3">
-            <div className="mb-3 flex items-center justify-between">
+          <div className="mt-3 border-t border-neutral-100 pt-3">
+            <div className="mb-3 flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-xs font-medium text-neutral-500">
                 Total de servicios
               </span>
 
-              <span className="text-sm font-bold text-neutral-900">
+              <span className="break-words text-sm font-bold text-neutral-900 sm:text-right">
                 S/ {formatPrice(totalMin)}
                 {totalMax !== totalMin && (
                   <span className="font-medium text-neutral-500">
@@ -134,12 +134,22 @@ export default function AppointmentServices({
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-300 px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+              className="
+                flex min-h-12 w-full min-w-0
+                items-center justify-center gap-2
+                rounded-xl border border-neutral-200
+                px-3 py-3
+                text-sm font-semibold text-neutral-700
+                transition-colors
+                hover:bg-neutral-50 active:bg-neutral-100
+              "
             >
-              <Plus size={17} />
-              {selectedServices.length > 0
-                ? "Agregar o modificar servicios"
-                : "Agregar servicios"}
+              <Plus size={17} className="shrink-0" />
+              <span className="text-center">
+                {selectedServices.length > 0
+                  ? "Agregar o modificar servicios"
+                  : "Agregar servicios"}
+              </span>
             </button>
           </div>
         </div>
