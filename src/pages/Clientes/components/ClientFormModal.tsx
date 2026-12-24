@@ -1,7 +1,15 @@
 
 
+import { useState } from "react";
 import type { FormEvent } from "react";
+import { Search, LoaderCircle } from "lucide-react";
+
 import type { Client, ClientFormData } from "../../../services/clients.service";
+
+import {
+  lookupDni,
+  getDniFullName,
+} from "../../../services/peruapi.service";
 
 interface Props {
   open: boolean;
@@ -30,9 +38,10 @@ const months = [
 ];
 
 const inputClass =
-  "w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition-all duration-200 placeholder:text-neutral-400 hover:border-neutral-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none transition-all duration-200 placeholder:text-neutral-400 hover:border-neutral-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 
-const labelClass = "block space-y-1.5 text-sm font-medium text-neutral-700";
+const labelClass =
+  "block min-w-0 space-y-1.5 text-sm font-medium text-neutral-700";
 
 export default function ClientFormModal({
   open,
@@ -44,6 +53,10 @@ export default function ClientFormModal({
   onClose,
   onSubmit,
 }: Props) {
+  const [searchingDni, setSearchingDni] = useState(false);
+  const [reniecMessage, setReniecMessage] = useState("");
+  const [reniecError, setReniecError] = useState(false);
+
   if (!open) return null;
 
   const update = (
@@ -54,24 +67,74 @@ export default function ClientFormModal({
   };
 
   const username = form.username ?? "";
+  const dni = String(form.dni ?? "");
+
+  async function handleDniLookup() {
+    if (!/^\d{8}$/.test(dni) || searchingDni || saving) return;
+
+    setSearchingDni(true);
+    setReniecMessage("");
+    setReniecError(false);
+
+    try {
+      const response = await lookupDni(dni);
+      const fullName = getDniFullName(response);
+
+      if (!fullName) {
+        throw new Error("RENIEC no devolvió nombres.");
+      }
+
+      setForm({
+        ...form,
+        name: fullName,
+      });
+
+      setReniecMessage("Nombres obtenidos correctamente.");
+    } catch (err) {
+      setReniecError(true);
+
+      setReniecMessage(
+        err instanceof Error
+          ? err.message
+          : "No se pudo consultar RENIEC."
+      );
+    } finally {
+      setSearchingDni(false);
+    }
+  }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/50 p-3 backdrop-blur-sm sm:p-5"
+      className="
+        fixed inset-0 z-50
+        flex items-end justify-center
+        overflow-hidden bg-neutral-950/50
+        p-0 backdrop-blur-sm
+        sm:items-center sm:p-5
+      "
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !saving) onClose();
+        if (e.target === e.currentTarget && !saving && !searchingDni) {
+          onClose();
+        }
       }}
     >
       <form
         onSubmit={onSubmit}
-        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl shadow-black/10"
+        className="
+          flex h-[94dvh] w-full min-w-0 max-w-xl
+          flex-col overflow-hidden
+          rounded-t-3xl border border-neutral-200
+          bg-white shadow-2xl shadow-black/10
+          sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl
+        "
       >
         {/* Encabezado */}
-        <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:px-6">
-          <div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-100 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold tracking-tight text-neutral-900">
               {editing ? "Editar cliente" : "Nuevo cliente"}
             </h2>
+
             <p className="mt-0.5 text-xs text-neutral-500">
               {editing
                 ? "Actualiza la información de tu cliente."
@@ -82,19 +145,32 @@ export default function ClientFormModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={saving}
+            disabled={saving || searchingDni}
             aria-label="Cerrar"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50"
+            className="
+              flex h-9 w-9 shrink-0 items-center justify-center
+              rounded-full text-xl text-neutral-400
+              transition-colors hover:bg-neutral-100
+              hover:text-neutral-900 disabled:opacity-50
+            "
           >
             ×
           </button>
         </div>
 
         {/* Contenido */}
-        <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+        <div
+          className="
+            min-h-0 min-w-0 flex-1 space-y-5
+            overflow-y-auto overflow-x-hidden
+            overscroll-contain px-5 py-5 sm:px-6
+          "
+          style={{ WebkitOverflowScrolling: "touch" }}
+        >
           {/* Nombre */}
           <label className={labelClass}>
             Nombre <span className="text-red-500">*</span>
+
             <input
               required
               minLength={2}
@@ -107,21 +183,75 @@ export default function ClientFormModal({
           </label>
 
           {/* Datos personales */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* DNI y RENIEC */}
             <label className={labelClass}>
               DNI
-              <input
-                value={form.dni ?? ""}
-                onChange={(e) => update("dni", e.target.value)}
-                placeholder="Número de DNI"
-                className={inputClass}
-              />
+
+              <div className="flex min-w-0 gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={dni}
+                  onChange={(e) => {
+                    update("dni", e.target.value.replace(/\D/g, ""));
+                    setReniecMessage("");
+                    setReniecError(false);
+                  }}
+                  placeholder="Número de DNI"
+                  className={`${inputClass} flex-1`}
+                />
+
+                <button
+                  type="button"
+                  disabled={
+                    !/^\d{8}$/.test(dni) ||
+                    searchingDni ||
+                    saving
+                  }
+                  onClick={handleDniLookup}
+                  className="
+                    flex shrink-0 items-center justify-center gap-1.5
+                    rounded-xl bg-neutral-900 px-3
+                    text-xs font-semibold text-white
+                    transition-colors hover:bg-neutral-800
+                    disabled:cursor-not-allowed disabled:opacity-40
+                  "
+                >
+                  {searchingDni ? (
+                    <LoaderCircle
+                      size={15}
+                      className="animate-spin"
+                    />
+                  ) : (
+                    <Search size={15} />
+                  )}
+
+                  RENIEC
+                </button>
+              </div>
+
+              {reniecMessage && (
+                <span
+                  className={`block text-xs font-normal ${
+                    reniecError
+                      ? "text-red-600"
+                      : "text-emerald-600"
+                  }`}
+                >
+                  {reniecMessage}
+                </span>
+              )}
             </label>
 
+            {/* Teléfono */}
             <label className={labelClass}>
               Teléfono
+
               <input
                 type="tel"
+                inputMode="tel"
                 value={form.phone ?? ""}
                 onChange={(e) => update("phone", e.target.value)}
                 placeholder="999 999 999"
@@ -133,10 +263,27 @@ export default function ClientFormModal({
           {/* Username */}
           <label className={labelClass}>
             Usuario de WhatsApp
-            <div className="flex overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-200 hover:border-neutral-300 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10">
-              <span className="flex items-center border-r border-neutral-200 bg-neutral-50 px-4 text-sm font-semibold text-neutral-500">
+
+            <div
+              className="
+                flex min-w-0 overflow-hidden rounded-xl
+                border border-neutral-200 bg-white
+                transition-all duration-200
+                hover:border-neutral-300
+                focus-within:border-blue-500
+                focus-within:ring-4 focus-within:ring-blue-500/10
+              "
+            >
+              <span
+                className="
+                  flex shrink-0 items-center border-r
+                  border-neutral-200 bg-neutral-50
+                  px-4 text-sm font-semibold text-neutral-500
+                "
+              >
                 @
               </span>
+
               <input
                 value={username}
                 onChange={(e) =>
@@ -144,26 +291,33 @@ export default function ClientFormModal({
                 }
                 maxLength={100}
                 placeholder="usuario"
-                className="min-w-0 flex-1 px-3.5 py-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
+                className="
+                  min-w-0 flex-1 bg-transparent
+                  px-3.5 py-3 text-sm text-neutral-900
+                  outline-none placeholder:text-neutral-400
+                "
               />
             </div>
+
             <span className="block text-xs font-normal text-neutral-400">
               Opcional. Ingresa el nombre de usuario sin el símbolo @.
             </span>
           </label>
 
           {/* Cumpleaños */}
-          <div>
+          <div className="min-w-0">
             <p className="mb-2.5 text-sm font-medium text-neutral-700">
               Fecha de cumpleaños
+
               <span className="ml-1 font-normal text-neutral-400">
                 (Opcional)
               </span>
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid min-w-0 grid-cols-2 gap-3">
               <label className={labelClass}>
                 Día
+
                 <input
                   type="number"
                   min={1}
@@ -182,6 +336,7 @@ export default function ClientFormModal({
 
               <label className={labelClass}>
                 Mes
+
                 <select
                   value={form.birthdayMonth ?? ""}
                   onChange={(e) =>
@@ -193,6 +348,7 @@ export default function ClientFormModal({
                   className={`${inputClass} cursor-pointer`}
                 >
                   <option value="">Seleccionar</option>
+
                   {months.map((month, index) => (
                     <option key={month} value={index + 1}>
                       {month}
@@ -205,34 +361,57 @@ export default function ClientFormModal({
 
           {/* Error */}
           {error && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5">
+            <div className="flex min-w-0 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5">
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-xs font-bold text-red-600">
                 !
               </span>
-              <p className="text-sm text-red-700">{error}</p>
+
+              <p className="min-w-0 break-words text-sm text-red-700">
+                {error}
+              </p>
             </div>
           )}
         </div>
 
         {/* Acciones */}
-        <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 bg-neutral-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+        <div
+          className="
+            flex shrink-0 flex-col-reverse gap-2
+            border-t border-neutral-100 bg-neutral-50/70
+            px-5 py-4 pb-[max(env(safe-area-inset-bottom),16px)]
+            sm:flex-row sm:justify-end sm:px-6
+          "
+        >
           <button
             type="button"
             onClick={onClose}
-            disabled={saving}
-            className="rounded-xl border border-neutral-200 bg-white px-5 py-2.5 text-sm font-medium text-neutral-700 transition-all hover:border-neutral-300 hover:bg-neutral-100 disabled:opacity-50"
+            disabled={saving || searchingDni}
+            className="
+              rounded-xl border border-neutral-200 bg-white
+              px-5 py-3 text-sm font-medium text-neutral-700
+              transition-all hover:border-neutral-300
+              hover:bg-neutral-100 disabled:opacity-50
+            "
           >
             Cancelar
           </button>
 
           <button
             type="submit"
-            disabled={saving}
-            className="flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-neutral-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={saving || searchingDni}
+            className="
+              flex items-center justify-center gap-2
+              rounded-xl bg-neutral-900 px-5 py-3
+              text-sm font-semibold text-white shadow-sm
+              transition-all hover:bg-neutral-800
+              active:scale-[0.98]
+              disabled:cursor-not-allowed disabled:opacity-50
+            "
           >
             {saving && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             )}
+
             {saving
               ? "Guardando..."
               : editing
