@@ -423,22 +423,24 @@ async function loadMoreCatalog() {
     };
   }, []);
 
+
+
   // BUSCAR CLIENTAS CON DEBOUNCE
   useEffect(() => {
     let active = true;
     const search = clientSearch.trim();
 
+    if (!search) {
+      setClients([]);
+      setLoadingClients(false);
+      return;
+    }
+
+    setClients([]);
+    setLoadingClients(true);
+
     const timer = setTimeout(async () => {
-      if (!active) return;
-
-      if (!search) {
-        setClients([]);
-        setLoadingClients(false);
-        return;
-      }
-
       try {
-        setLoadingClients(true);
         setError("");
 
         const result = await getClients({
@@ -446,25 +448,31 @@ async function loadMoreCatalog() {
           limit: 10,
         });
 
-        if (active) setClients(result.clients);
+        if (active) {
+          setClients(result.clients);
+        }
       } catch (err) {
         if (active) {
+          setClients([]);
           setError(
             err instanceof Error
               ? err.message
-              : "No se pudieron buscar las clientas.",
+              : "No se pudieron buscar las clientas."
           );
         }
       } finally {
-        if (active) setLoadingClients(false);
+        if (active) {
+          setLoadingClients(false);
+        }
       }
-    }, search ? 300 : 0);
+    }, 300);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
   }, [clientSearch]);
+
 
   // AGREGAR SERVICIO
   function addService(service: Service) {
