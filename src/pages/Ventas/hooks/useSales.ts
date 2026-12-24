@@ -18,6 +18,7 @@ import {
 import {
   getFrequentServices,
   searchServices,
+  getServiceCatalog,
   type Service,
 } from "../../../services/services.service";
 
@@ -73,13 +74,23 @@ export function useSales() {
     useState<Client | null>(null);
   const [loadingClients, setLoadingClients] = useState(false);
 
-  // SERVICIOS
 // SERVICIOS
 const [services, setServices] = useState<Service[]>([]);
+const [catalogServices, setCatalogServices] = useState<Service[]>([]);
+const [searchResults, setSearchResults] = useState<Service[]>([]);
+
 const [serviceSearch, setServiceSearch] = useState("");
+
 const [loadingServices, setLoadingServices] = useState(true);
+const [loadingCatalog, setLoadingCatalog] = useState(true);
+const [loadingMoreCatalog, setLoadingMoreCatalog] = useState(false);
+
+const [hasMoreCatalog, setHasMoreCatalog] = useState(false);
+const [catalogSkip, setCatalogSkip] = useState(0);
 
 const serviceRequestRef = useRef(0);
+const catalogRequestRef = useRef(0);
+const loadingMoreCatalogRef = useRef(false);
 
   // CARRITO
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -229,53 +240,155 @@ useEffect(() => {
     setSelectedInvoice(null);
   }
 
-// SERVICIOS FRECUENTES Y BÚSQUEDA
+// CARGAR SERVICIOS FRECUENTES
 useEffect(() => {
   let active = true;
+
+  async function loadFrequent() {
+    try {
+      setLoadingServices(true);
+
+      const data = await getFrequentServices();
+
+      if (active) {
+        setServices(data);
+      }
+    } catch (err) {
+      if (active) {
+        setServices([]);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudieron cargar los servicios frecuentes."
+        );
+      }
+    } finally {
+      if (active) setLoadingServices(false);
+    }
+  }
+
+  loadFrequent();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+// CARGAR CATÁLOGO INICIAL
+useEffect(() => {
+  let active = true;
+  const requestId = ++catalogRequestRef.current;
+
+  async function loadCatalog() {
+    try {
+      setLoadingCatalog(true);
+
+      const result = await getServiceCatalog(0, 20);
+
+      if (!active || catalogRequestRef.current !== requestId) return;
+
+      setCatalogServices(result.items);
+      setHasMoreCatalog(result.hasMore);
+      setCatalogSkip(result.nextSkip ?? 0);
+    } catch (err) {
+      if (active && catalogRequestRef.current === requestId) {
+        setCatalogServices([]);
+        setHasMoreCatalog(false);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudo cargar el catálogo."
+        );
+      }
+    } finally {
+      if (active && catalogRequestRef.current === requestId) {
+        setLoadingCatalog(false);
+      }
+    }
+  }
+
+  loadCatalog();
+
+  return () => {
+    active = false;
+  };
+}, []);
+
+// BUSCAR EN TODO EL CATÁLOGO
+useEffect(() => {
   const requestId = ++serviceRequestRef.current;
+  let active = true;
+
   const search = serviceSearch.trim();
+
+  if (!search) {
+    setSearchResults([]);
+    return;
+  }
 
   const timer = setTimeout(async () => {
     try {
       setLoadingServices(true);
 
-      const data = search
-        ? await searchServices(search)
-        : await getFrequentServices();
+      const data = await searchServices(search);
 
-      if (
-        active &&
-        serviceRequestRef.current === requestId
-      ) {
-        setServices(data.filter((service) => service.isActive));
+      if (active && serviceRequestRef.current === requestId) {
+        setSearchResults(data);
       }
     } catch (err) {
-      if (
-        active &&
-        serviceRequestRef.current === requestId
-      ) {
-        setServices([]);
+      if (active && serviceRequestRef.current === requestId) {
+        setSearchResults([]);
         setError(
           err instanceof Error
             ? err.message
-            : "No se pudieron cargar los servicios."
+            : "No se pudieron buscar los servicios."
         );
       }
     } finally {
-      if (
-        active &&
-        serviceRequestRef.current === requestId
-      ) {
+      if (active && serviceRequestRef.current === requestId) {
         setLoadingServices(false);
       }
     }
-  }, search ? 300 : 0);
+  }, 300);
 
   return () => {
     active = false;
     clearTimeout(timer);
   };
 }, [serviceSearch]);
+
+// CARGAR SIGUIENTES 20 SERVICIOS
+async function loadMoreCatalog() {
+  if (loadingMoreCatalogRef.current || !hasMoreCatalog) return;
+
+  loadingMoreCatalogRef.current = true;
+  setLoadingMoreCatalog(true);
+
+  try {
+    const result = await getServiceCatalog(catalogSkip, 20);
+
+    setCatalogServices((current) => {
+      const existingIds = new Set(current.map((service) => service.id));
+
+      return [
+        ...current,
+        ...result.items.filter((service) => !existingIds.has(service.id)),
+      ];
+    });
+
+    setHasMoreCatalog(result.hasMore);
+    setCatalogSkip(result.nextSkip ?? catalogSkip);
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudieron cargar más servicios."
+    );
+  } finally {
+    loadingMoreCatalogRef.current = false;
+    setLoadingMoreCatalog(false);
+  }
+}
 
   // CARGAR MÉTODOS DE PAGO
   useEffect(() => {
@@ -766,9 +879,15 @@ const simpleTotal = roundMoney(amountToPay + simpleCommission);
 
 // SERVICIOS
 services,
+catalogServices,
+searchResults,
 serviceSearch,
 setServiceSearch,
 loadingServices,
+loadingCatalog,
+loadingMoreCatalog,
+hasMoreCatalog,
+loadMoreCatalog,
 
     // CARRITO
     cart,

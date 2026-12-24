@@ -109,3 +109,16 @@ export const searchServices = (search: string) =>
   request<Service[]>(
     `/services/search?q=${encodeURIComponent(search)}`
   );
+export interface ServiceCatalogPage {
+  items: Service[];
+  hasMore: boolean;
+  nextSkip: number | null;
+}
+
+export const getServiceCatalog = (
+  skip = 0,
+  limit = 20
+) =>
+  request<ServiceCatalogPage>(
+    `/services/catalog?skip=${skip}&limit=${limit}`
+  );
