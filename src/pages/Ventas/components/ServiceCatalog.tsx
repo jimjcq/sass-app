@@ -1,3 +1,5 @@
+
+
 import {
   Clock,
   Plus,
@@ -23,7 +25,6 @@ interface ServiceCatalogProps {
   loadingMoreCatalog: boolean;
 
   search: string;
-
   hasMoreCatalog: boolean;
 
   onSearch: (value: string) => void;
@@ -93,7 +94,7 @@ export default function ServiceCatalog({
 
       <AnimatePresence mode="wait">
 
-        {/* RESULTADOS DE BÚSQUEDA */}
+        {/* BÚSQUEDA */}
         {isSearching ? (
           <motion.div
             key="search"
@@ -241,9 +242,7 @@ export default function ServiceCatalog({
   );
 }
 
-/* -----------------------------------------
-   TARJETAS GRANDES: FRECUENTES Y BÚSQUEDA
------------------------------------------ */
+/* TARJETAS DE SERVICIOS FRECUENTES Y BÚSQUEDA */
 
 function ServiceCards({
   services,
@@ -325,9 +324,7 @@ function ServiceCards({
   );
 }
 
-/* -----------------------------------------
-   LISTA COMPACTA: TODOS LOS SERVICIOS
------------------------------------------ */
+/* LISTA VERTICAL DE TODOS LOS SERVICIOS */
 
 function ServiceList({
   services,
@@ -402,9 +399,7 @@ function ServiceList({
   );
 }
 
-/* -----------------------------------------
-   COMPONENTES AUXILIARES
------------------------------------------ */
+/* COMPONENTES AUXILIARES */
 
 function SectionTitle({
   icon,
@@ -466,3 +461,4 @@ function EmptyState({
     </div>
   );
 }
+
