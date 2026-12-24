@@ -63,7 +63,7 @@ export default function CreateClientModal({
     name: "",
   });
 
-  const [setTouched] = useState<Record<string, boolean>>({});
+    const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [focused, setFocused] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
