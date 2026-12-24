@@ -1,5 +1,4 @@
 
-
 import {
   Clock,
   Plus,
@@ -11,46 +10,42 @@ import {
 } from "lucide-react";
 
 import { motion, AnimatePresence } from "motion/react";
-
+import type { ReactNode } from "react";
 import type { Service } from "../../../services/services.service";
 
 interface ServiceCatalogProps {
-  frequentServices: Service[];
-  searchResults: Service[];
+  services: Service[];
   catalogServices: Service[];
+  searchResults: Service[];
 
-  loadingFrequent: boolean;
-  loadingSearch: boolean;
+  loading: boolean;
   loadingCatalog: boolean;
   loadingMoreCatalog: boolean;
-
-  search: string;
   hasMoreCatalog: boolean;
 
+  search: string;
   onSearch: (value: string) => void;
   onAdd: (service: Service) => void;
-  onLoadMoreCatalog: () => void;
+  onLoadMore: () => Promise<void>;
 }
 
 export default function ServiceCatalog({
-  frequentServices,
-  searchResults,
+  services,
   catalogServices,
-  loadingFrequent,
-  loadingSearch,
+  searchResults,
+  loading,
   loadingCatalog,
   loadingMoreCatalog,
-  search,
   hasMoreCatalog,
+  search,
   onSearch,
   onAdd,
-  onLoadMoreCatalog,
+  onLoadMore,
 }: ServiceCatalogProps) {
   const isSearching = search.trim().length > 0;
 
   return (
     <div className="space-y-6">
-
       {/* BUSCADOR */}
       <div className="relative">
         <Search
@@ -93,7 +88,6 @@ export default function ServiceCatalog({
       </div>
 
       <AnimatePresence mode="wait">
-
         {/* BÚSQUEDA */}
         {isSearching ? (
           <motion.div
@@ -110,7 +104,7 @@ export default function ServiceCatalog({
               count={searchResults.length}
             />
 
-            {loadingSearch ? (
+            {loading ? (
               <LoadingState text="Buscando servicios..." />
             ) : searchResults.length === 0 ? (
               <EmptyState
@@ -126,7 +120,6 @@ export default function ServiceCatalog({
             )}
           </motion.div>
         ) : (
-
           /* CATÁLOGO NORMAL */
           <motion.div
             key="catalog"
@@ -136,26 +129,23 @@ export default function ServiceCatalog({
             transition={{ duration: 0.18 }}
             className="space-y-7"
           >
-
             {/* MÁS SOLICITADOS */}
             <section className="space-y-3">
               <SectionTitle
                 icon={<Sparkles size={18} />}
                 title="Más solicitados"
-                count={frequentServices.length}
+                count={services.length}
               />
 
-              {loadingFrequent ? (
+              {loading && services.length === 0 ? (
                 <LoadingState text="Cargando servicios..." />
-              ) : frequentServices.length === 0 ? (
-                <EmptyState
-                  icon={<Clock size={20} />}
-                  title="Todavía no hay servicios frecuentes"
-                  description="Aquí aparecerán los servicios más solicitados."
-                />
+              ) : services.length === 0 ? (
+                <p className="py-3 text-center text-xs text-neutral-400">
+                  Todavía no hay servicios frecuentes.
+                </p>
               ) : (
                 <ServiceCards
-                  services={frequentServices}
+                  services={services}
                   onAdd={onAdd}
                 />
               )}
@@ -163,7 +153,6 @@ export default function ServiceCatalog({
 
             {/* TODOS LOS SERVICIOS */}
             <section className="space-y-3">
-
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Layers3
@@ -200,7 +189,7 @@ export default function ServiceCatalog({
                     <div className="flex justify-center pt-2">
                       <button
                         type="button"
-                        onClick={onLoadMoreCatalog}
+                        onClick={() => void onLoadMore()}
                         disabled={loadingMoreCatalog}
                         className="
                           flex items-center gap-2 rounded-xl
@@ -234,7 +223,6 @@ export default function ServiceCatalog({
                 </>
               )}
             </section>
-
           </motion.div>
         )}
       </AnimatePresence>
@@ -406,7 +394,7 @@ function SectionTitle({
   title,
   count,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   count: number;
 }) {
@@ -441,7 +429,7 @@ function EmptyState({
   title,
   description,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   description: string;
 }) {
@@ -461,4 +449,3 @@ function EmptyState({
     </div>
   );
 }
-
