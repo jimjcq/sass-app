@@ -60,18 +60,17 @@ export default function VentasDesktop({ sales }: Props) {
               Servicios disponibles
             </h2>
 <ServiceCatalog
-  frequentServices={sales.services}
+  services={sales.services}
   searchResults={sales.searchResults}
   catalogServices={sales.catalogServices}
-  loadingFrequent={sales.loading}
-  loadingSearch={sales.loadingSearch}
+  loading={sales.loadingServices}
   loadingCatalog={sales.loadingCatalog}
   loadingMoreCatalog={sales.loadingMoreCatalog}
   hasMoreCatalog={sales.hasMoreCatalog}
   search={sales.serviceSearch}
   onSearch={sales.setServiceSearch}
-  onAdd={handleAddService}
-  onLoadMoreCatalog={sales.loadMoreCatalog}
+  onAdd={sales.addService}
+  onLoadMore={sales.loadMoreCatalog}
 />
           </div>
 

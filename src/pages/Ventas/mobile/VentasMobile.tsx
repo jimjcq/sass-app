@@ -56,18 +56,17 @@ export default function VentasMobile({ sales }: Props) {
         <h2 className="mb-4 font-semibold">Servicios</h2>
 
 <ServiceCatalog
-  frequentServices={sales.services}
+  services={sales.services}
   searchResults={sales.searchResults}
   catalogServices={sales.catalogServices}
-  loadingFrequent={sales.loading}
-  loadingSearch={sales.loadingSearch}
+  loading={sales.loadingServices}
   loadingCatalog={sales.loadingCatalog}
   loadingMoreCatalog={sales.loadingMoreCatalog}
   hasMoreCatalog={sales.hasMoreCatalog}
   search={sales.serviceSearch}
   onSearch={sales.setServiceSearch}
-  onAdd={handleAddService}
-  onLoadMoreCatalog={sales.loadMoreCatalog}
+  onAdd={sales.addService}
+  onLoadMore={sales.loadMoreCatalog}
 />
       </section>
 
