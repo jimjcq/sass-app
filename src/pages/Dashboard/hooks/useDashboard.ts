@@ -46,7 +46,9 @@ export function useDashboard(): DashboardData {
           );
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
@@ -57,32 +59,38 @@ export function useDashboard(): DashboardData {
     };
   }, [reloadVersion]);
 
-  const stats = useMemo(() => {
-    const total = appointments.length;
+  // Solo citas correspondientes al día actual en Perú.
+  const todayAppointments = useMemo(
+    () =>
+      appointments.filter((item) =>
+        isTodayInLima(item.scheduledAt)
+      ),
+    [appointments]
+  );
 
-    return {
-      total,
-      completed: appointments.filter(
-        (item) => item.status === "COMPLETED"
-      ).length,
-      scheduled: appointments.filter(
-        (item) => item.status === "SCHEDULED"
-      ).length,
-      cancelled: appointments.filter(
-        (item) => item.status === "CANCELLED"
-      ).length,
-      declined: appointments.filter(
-        (item) => item.status === "DECLINED"
-      ).length,
-    };
-  }, [appointments]);
+  // Próximas citas programadas.
+  const upcomingAppointments = useMemo(() => {
+    const now = Date.now();
 
+    return todayAppointments
+      .filter(
+        (item) =>
+          item.status === "SCHEDULED" &&
+          new Date(item.scheduledAt).getTime() >= now
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.scheduledAt).getTime() -
+          new Date(b.scheduledAt).getTime()
+      )
+      .slice(0, 5);
+  }, [todayAppointments]);
 
-
+  // Servicios más solicitados.
   const popularServices = useMemo(() => {
     const counts = new Map<string, number>();
 
-    appointments.forEach((appointment) => {
+    todayAppointments.forEach((appointment) => {
       appointment.services.forEach(({ service }) => {
         counts.set(
           service.name,
@@ -95,21 +103,11 @@ export function useDashboard(): DashboardData {
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 4);
-  }, [appointments]);
+  }, [todayAppointments]);
 
-  // Defensa adicional: el rango del backend ya está limitado al día,
-  // pero mantenemos la validación local de fecha.
-  const todayAppointments = useMemo(
-    () => appointments.filter((item) => isTodayInLima(item.scheduledAt)),
-    [appointments]
-  );
-
-  return {
-    appointments: todayAppointments,
-    upcomingAppointments: upcomingAppointments.filter((item) =>
-      isTodayInLima(item.scheduledAt)
-    ),
-    stats: {
+  // Indicadores diarios.
+  const stats = useMemo(
+    () => ({
       total: todayAppointments.length,
       completed: todayAppointments.filter(
         (item) => item.status === "COMPLETED"
@@ -123,10 +121,18 @@ export function useDashboard(): DashboardData {
       declined: todayAppointments.filter(
         (item) => item.status === "DECLINED"
       ).length,
-    },
+    }),
+    [todayAppointments]
+  );
+
+  return {
+    appointments: todayAppointments,
+    upcomingAppointments,
+    stats,
     popularServices,
     loading,
     error,
     refresh,
   };
 }
+
