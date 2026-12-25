@@ -77,22 +77,7 @@ export function useDashboard(): DashboardData {
     };
   }, [appointments]);
 
-  const upcomingAppointments = useMemo(() => {
-    const now = Date.now();
 
-    return appointments
-      .filter(
-        (item) =>
-          item.status === "SCHEDULED" &&
-          new Date(item.scheduledAt).getTime() >= now
-      )
-      .sort(
-        (a, b) =>
-          new Date(a.scheduledAt).getTime() -
-          new Date(b.scheduledAt).getTime()
-      )
-      .slice(0, 5);
-  }, [appointments]);
 
   const popularServices = useMemo(() => {
     const counts = new Map<string, number>();

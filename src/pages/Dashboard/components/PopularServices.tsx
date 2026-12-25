@@ -1,6 +1,5 @@
 
 
-import { Sparkles } from "lucide-react";
 import type { PopularService } from "../types/dashboard.types";
 
 interface Props {
