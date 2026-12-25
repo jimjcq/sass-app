@@ -447,7 +447,7 @@ export default function Dashboard() {
                 </p>
               ) : (
                 <div className="space-y-4">
-                  {popularServices.map((service, index) => {
+                  {popularServices.map((service) => {
                     const maxCount = popularServices[0].count;
                     const percentage =
                       (service.count / maxCount) * 100;
