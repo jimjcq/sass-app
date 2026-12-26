@@ -1,15 +1,31 @@
 
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { getAppointments } from "../../../services/appointments.service";
+import { useCallback, useEffect, useState } from "react";
+import { getDailyDashboard } from "../../../services/dashboard.service";
 import type { DashboardData } from "../types/dashboard.types";
-import { getTodayRange, isTodayInLima } from "../utils/dashboard.utils";
+import type { DashboardDailyResponse } from "../../../services/dashboard.service";
+
+const emptyData: DashboardDailyResponse = {
+  date: "",
+  appointments: {
+    stats: {
+      total: 0,
+      completed: 0,
+      scheduled: 0,
+      cancelled: 0,
+      declined: 0,
+    },
+    upcoming: [],
+  },
+  popularServices: [],
+  advances: {
+    accountsWithBalance: 0,
+    availableBalance: 0,
+  },
+};
 
 export function useDashboard(): DashboardData {
-  const [appointments, setAppointments] = useState<
-    Awaited<ReturnType<typeof getAppointments>>["appointments"]
-  >([]);
-
+  const [data, setData] = useState<DashboardDailyResponse>(emptyData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -26,23 +42,17 @@ export function useDashboard(): DashboardData {
       setError(null);
 
       try {
-        const range = getTodayRange();
-
-        const result = await getAppointments({
-          from: range.from.toISOString(),
-          to: range.to.toISOString(),
-          limit: 200,
-        });
+        const result = await getDailyDashboard();
 
         if (!cancelled) {
-          setAppointments(result.appointments);
+          setData(result);
         }
       } catch (err) {
         if (!cancelled) {
           setError(
             err instanceof Error
               ? err.message
-              : "No se pudieron cargar las citas."
+              : "No se pudo cargar el Dashboard."
           );
         }
       } finally {
@@ -59,77 +69,14 @@ export function useDashboard(): DashboardData {
     };
   }, [reloadVersion]);
 
-  // Solo citas correspondientes al día actual en Perú.
-  const todayAppointments = useMemo(
-    () =>
-      appointments.filter((item) =>
-        isTodayInLima(item.scheduledAt)
-      ),
-    [appointments]
-  );
-
-  // Próximas citas programadas.
-  const upcomingAppointments = useMemo(() => {
-    const now = Date.now();
-
-    return todayAppointments
-      .filter(
-        (item) =>
-          item.status === "SCHEDULED" &&
-          new Date(item.scheduledAt).getTime() >= now
-      )
-      .sort(
-        (a, b) =>
-          new Date(a.scheduledAt).getTime() -
-          new Date(b.scheduledAt).getTime()
-      )
-      .slice(0, 5);
-  }, [todayAppointments]);
-
-  // Servicios más solicitados.
-  const popularServices = useMemo(() => {
-    const counts = new Map<string, number>();
-
-    todayAppointments.forEach((appointment) => {
-      appointment.services.forEach(({ service }) => {
-        counts.set(
-          service.name,
-          (counts.get(service.name) ?? 0) + 1
-        );
-      });
-    });
-
-    return Array.from(counts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 4);
-  }, [todayAppointments]);
-
-  // Indicadores diarios.
-  const stats = useMemo(
-    () => ({
-      total: todayAppointments.length,
-      completed: todayAppointments.filter(
-        (item) => item.status === "COMPLETED"
-      ).length,
-      scheduled: todayAppointments.filter(
-        (item) => item.status === "SCHEDULED"
-      ).length,
-      cancelled: todayAppointments.filter(
-        (item) => item.status === "CANCELLED"
-      ).length,
-      declined: todayAppointments.filter(
-        (item) => item.status === "DECLINED"
-      ).length,
-    }),
-    [todayAppointments]
-  );
-
   return {
-    appointments: todayAppointments,
-    upcomingAppointments,
-    stats,
-    popularServices,
+    appointments: data.appointments.upcoming,
+    upcomingAppointments: data.appointments.upcoming,
+    stats: data.appointments.stats,
+    popularServices: data.popularServices,
+    availableAdvanceBalance: data.advances.availableBalance,
+    accountsWithAdvanceBalance: data.advances.accountsWithBalance,
+    date: data.date,
     loading,
     error,
     refresh,

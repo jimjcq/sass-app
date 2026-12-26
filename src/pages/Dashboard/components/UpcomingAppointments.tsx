@@ -2,11 +2,11 @@
 
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays } from "lucide-react";
-import type { Appointment } from "../../../services/appointments.service";
+import type { DashboardAppointment } from "../../../services/dashboard.service";
 import { dashboardTimeFormatter } from "../utils/dashboard.utils";
 
 interface Props {
-  appointments: Appointment[];
+  appointments: DashboardAppointment[];
   loading: boolean;
 }
 
@@ -72,6 +72,7 @@ export default function UpcomingAppointments({
                 <p className="truncate text-sm font-semibold text-neutral-900">
                   {appointment.client.name}
                 </p>
+
                 <p className="mt-1 text-xs text-neutral-500">
                   {appointment.services
                     .map((item) => item.service.name)
@@ -89,3 +90,4 @@ export default function UpcomingAppointments({
     </section>
   );
 }
+

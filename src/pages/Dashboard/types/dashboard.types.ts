@@ -1,26 +1,25 @@
 
 
-import type { Appointment } from "../../../services/appointments.service";
+import type {
+  DashboardAppointment,
+  DashboardStats,
+  DashboardPopularService,
+} from "../../../services/dashboard.service";
 
-export interface DashboardStats {
-  total: number;
-  completed: number;
-  scheduled: number;
-  cancelled: number;
-  declined: number;
-}
+export type { DashboardStats };
 
-export interface PopularService {
-  name: string;
-  count: number;
-}
+export interface PopularService extends DashboardPopularService {}
 
 export interface DashboardData {
-  appointments: Appointment[];
-  upcomingAppointments: Appointment[];
+  appointments: DashboardAppointment[];
+  upcomingAppointments: DashboardAppointment[];
   stats: DashboardStats;
   popularServices: PopularService[];
+  availableAdvanceBalance: number;
+  accountsWithAdvanceBalance: number;
+  date: string;
   loading: boolean;
   error: string | null;
   refresh: () => void;
 }
+

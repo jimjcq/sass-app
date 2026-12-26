@@ -11,6 +11,8 @@ export default function PopularServices({
   services,
   loading,
 }: Props) {
+  const maxCount = services[0]?.count ?? 1;
+
   return (
     <section>
       <div className="mb-3">
@@ -46,11 +48,9 @@ export default function PopularServices({
 
                 <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
                   <div
-                    className="h-full rounded-full bg-neutral-800 transition-all"
+                    className="h-full rounded-full bg-neutral-800 transition-all duration-500"
                     style={{
-                      width: `${
-                        (service.count / services[0].count) * 100
-                      }%`,
+                      width: `${(service.count / maxCount) * 100}%`,
                     }}
                   />
                 </div>
@@ -62,3 +62,4 @@ export default function PopularServices({
     </section>
   );
 }
+

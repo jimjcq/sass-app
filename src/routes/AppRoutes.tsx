@@ -9,27 +9,27 @@ import {
 
 import AppLayout from "../layouts/AppLayout";
 
-import Dashboard from "../pages/Dashboard";
+// Páginas
+import Dashboard from "../pages/Dashboard/Dashboard";
 import PlaceholderPage from "../pages/PlaceholderPage";
 import LoginPage from "../pages/Login/LoginPage";
 import UsuariosPage from "../pages/Usuarios/UsuariosPage";
 import ClientesPage from "../pages/Clientes/ClientesPage";
 import ServiciosPage from "../pages/Servicios/ServiciosPage";
 import MetodosPagoPage from "../pages/MetodosPago/MetodosPagoPage";
-
 import VentasPage from "../pages/Ventas/VentasPage";
 import NuevaVentaPage from "../pages/Ventas/NuevaVentaPage";
-
 import AgendaPage from "../pages/Agenda/AgendaPage";
+import WhatsAppPage from "../pages/WhatsApp/WhatsAppPage";
 
+// Protección de rutas
 import { ProtectedRoute, PublicRoute } from "./ProtectedRoute";
 import AdminRoute from "./AdminRoute";
-import WhatsAppPage from "../pages/WhatsApp/WhatsAppPage";
+
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-
         {/* RUTAS PÚBLICAS */}
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<LoginPage />} />
@@ -61,8 +61,10 @@ export default function AppRoutes() {
               element={<NuevaVentaPage />}
             />
 
-<Route path="/whatsapp" element={<WhatsAppPage />} />
+            {/* WHATSAPP */}
+            <Route path="/whatsapp" element={<WhatsAppPage />} />
 
+            {/* CONFIGURACIÓN */}
             <Route
               path="/configuracion"
               element={<PlaceholderPage title="Configuración" />}
@@ -84,7 +86,6 @@ export default function AppRoutes() {
           path="*"
           element={<Navigate to="/" replace />}
         />
-
       </Routes>
     </BrowserRouter>
   );
