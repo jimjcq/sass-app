@@ -210,59 +210,6 @@ export default function DayTimeline({
       ),
     ];
 
-useEffect(() => {
-  let cancelled = false;
-
-  const clientIds = [
-    ...new Set(
-      appointments.map((appointment) => appointment.clientId)
-    ),
-  ];
-
-  const loadBalances = async () => {
-    const results = await Promise.all(
-      clientIds.map(async (clientId) => {
-        try {
-          const account = await getClientAdvances(clientId);
-
-          return {
-            clientId,
-            data: {
-              balance: Number(account.balance),
-              error: false,
-            },
-          };
-        } catch {
-          return {
-            clientId,
-            data: {
-              balance: 0,
-              error: true,
-            },
-          };
-        }
-      })
-    );
-
-    if (cancelled) return;
-
-    const balances: Record<string, AdvanceBalance> = {};
-
-    results.forEach(({ clientId, data }) => {
-      balances[clientId] = data;
-    });
-
-    setAdvanceBalances(balances);
-  };
-
-  if (clientIds.length > 0) {
-    loadBalances();
-  }
-
-  return () => {
-    cancelled = true;
-  };
-}, [appointments]);
 
     const loadBalances = async () => {
       const results = await Promise.all(
