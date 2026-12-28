@@ -1,8 +1,17 @@
 
 
-import { Clock3, CalendarDays, Plus, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Clock3,
+  CalendarDays,
+  Plus,
+  ChevronRight,
+  WalletCards,
+} from "lucide-react";
 import { motion } from "motion/react";
+
 import type { AgendaAppointment } from "../types/agenda.types";
+import { getClientAdvances } from "../../../services/advances.service";
 
 interface Props {
   appointments: AgendaAppointment[];
@@ -12,6 +21,11 @@ interface Props {
     appointments: AgendaAppointment[]
   ) => void;
   onCreate: (time: string) => void;
+}
+
+interface AdvanceBalance {
+  balance: number;
+  error: boolean;
 }
 
 const TIME_ZONE = "America/Lima";
@@ -74,9 +88,11 @@ const serviceColors = [
 function AppointmentCard({
   appointment,
   onClick,
+  advance,
 }: {
   appointment: AgendaAppointment;
   onClick: () => void;
+  advance?: AdvanceBalance;
 }) {
   const time = getAppointmentTime(appointment.scheduledAt);
   const status = statusStyles[appointment.status];
@@ -136,6 +152,34 @@ function AppointmentCard({
         </div>
       )}
 
+      {/* Saldo de adelantos */}
+      <div className="mt-2 flex items-center gap-1.5">
+        <WalletCards
+          size={13}
+          className="shrink-0 text-neutral-400"
+        />
+
+        <span className="text-[11px] text-neutral-500">
+          Adelantos:
+        </span>
+
+        {advance ? (
+          advance.error ? (
+            <span className="text-[11px] text-neutral-400">
+              No disponible
+            </span>
+          ) : (
+            <span className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">
+              S/ {advance.balance.toFixed(2)}
+            </span>
+          )
+        ) : (
+          <span className="text-[11px] text-neutral-400">
+            Consultando...
+          </span>
+        )}
+      </div>
+
       <div className="mt-3 flex items-center justify-end">
         <span className="flex items-center gap-1 text-[11px] font-medium text-neutral-400 transition-colors group-hover:text-neutral-700 dark:group-hover:text-neutral-200">
           Ver detalles
@@ -152,6 +196,119 @@ export default function DayTimeline({
   onSelectGroup,
   onCreate,
 }: Props) {
+  const [advanceBalances, setAdvanceBalances] = useState<
+    Record<string, AdvanceBalance>
+  >({});
+
+  // Consultar una sola vez por clienta.
+  useEffect(() => {
+    let cancelled = false;
+
+    const clientIds = [
+      ...new Set(
+        appointments.map((appointment) => appointment.clientId)
+      ),
+    ];
+
+useEffect(() => {
+  let cancelled = false;
+
+  const clientIds = [
+    ...new Set(
+      appointments.map((appointment) => appointment.clientId)
+    ),
+  ];
+
+  const loadBalances = async () => {
+    const results = await Promise.all(
+      clientIds.map(async (clientId) => {
+        try {
+          const account = await getClientAdvances(clientId);
+
+          return {
+            clientId,
+            data: {
+              balance: Number(account.balance),
+              error: false,
+            },
+          };
+        } catch {
+          return {
+            clientId,
+            data: {
+              balance: 0,
+              error: true,
+            },
+          };
+        }
+      })
+    );
+
+    if (cancelled) return;
+
+    const balances: Record<string, AdvanceBalance> = {};
+
+    results.forEach(({ clientId, data }) => {
+      balances[clientId] = data;
+    });
+
+    setAdvanceBalances(balances);
+  };
+
+  if (clientIds.length > 0) {
+    loadBalances();
+  }
+
+  return () => {
+    cancelled = true;
+  };
+}, [appointments]);
+
+    const loadBalances = async () => {
+      const results = await Promise.all(
+        clientIds.map(async (clientId) => {
+          try {
+            const account = await getClientAdvances(clientId);
+
+            return {
+              clientId,
+              data: {
+                balance: Number(account.balance),
+                error: false,
+              },
+            };
+          } catch {
+            return {
+              clientId,
+              data: {
+                balance: 0,
+                error: true,
+              },
+            };
+          }
+        })
+      );
+
+      if (cancelled) return;
+
+      const balances: Record<string, AdvanceBalance> = {};
+
+      results.forEach(({ clientId, data }) => {
+        balances[clientId] = data;
+      });
+
+      setAdvanceBalances(balances);
+    };
+
+    if (clientIds.length > 0) {
+      loadBalances();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appointments]);
+
   const grouped = appointments.reduce<
     Record<string, AgendaAppointment[]>
   >((groups, appointment) => {
@@ -236,6 +393,7 @@ export default function DayTimeline({
                   <AppointmentCard
                     key={appointment.id}
                     appointment={appointment}
+                    advance={advanceBalances[appointment.clientId]}
                     onClick={() => onSelect(appointment)}
                   />
                 ))}
