@@ -1,7 +1,7 @@
 
 
 import { useEffect, useMemo, useState } from "react";
-import { X, Clock3, RefreshCw } from "lucide-react";
+import { RefreshCw, CalendarPlus } from "lucide-react";
 
 import AgendaHeader from "./components/AgendaHeader";
 import AgendaToolbar, {
@@ -11,24 +11,19 @@ import DayTimeline from "./components/DayTimeline";
 import MonthCalendar from "./components/MonthCalendar";
 import AppointmentGroupModal from "./components/AppointmentGroupModal";
 import AppointmentFlowModal from "./components/appointments/AppointmentFlowModal";
+import AppointmentDetailsModal from "./components/AppointmentDetailsModal";
 import AgendaWeekView from "./components/AgendaWeekView";
+
 import type { AgendaAppointment } from "./types/agenda.types";
 import { getAppointments } from "../../services/appointments.service";
 import FloatingActionButton from "../../components/FloatingActionButton";
-import { CalendarPlus } from "lucide-react";
+
 const TIME_ZONE = "America/Lima";
 
 const dateFormatter = new Intl.DateTimeFormat("es-PE", {
   day: "2-digit",
   month: "long",
   year: "numeric",
-  timeZone: TIME_ZONE,
-});
-
-const timeFormatter = new Intl.DateTimeFormat("es-PE", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
   timeZone: TIME_ZONE,
 });
 
@@ -42,9 +37,17 @@ const datePartsFormatter = new Intl.DateTimeFormat("en-US", {
 function getLimaDateParts(date: Date) {
   const parts = datePartsFormatter.formatToParts(date);
 
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const year = Number(
+    parts.find((part) => part.type === "year")?.value
+  );
+
+  const month = Number(
+    parts.find((part) => part.type === "month")?.value
+  );
+
+  const day = Number(
+    parts.find((part) => part.type === "day")?.value
+  );
 
   return { year, month, day };
 }
@@ -123,7 +126,9 @@ export default function AgendaPage() {
   const [view, setView] = useState<AgendaView>("day");
   const [date, setDate] = useState(new Date());
 
-  const [appointments, setAppointments] = useState<AgendaAppointment[]>([]);
+  const [appointments, setAppointments] = useState<
+    AgendaAppointment[]
+  >([]);
 
   // loading: primera carga.
   // isFetching: cualquier consulta posterior.
@@ -133,10 +138,10 @@ export default function AgendaPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Última consulta que terminó correctamente.
-  // Permite mantener visible la agenda anterior durante una actualización.
-  const [loadedQuery, setLoadedQuery] = useState<LoadedQuery | null>(null);
+  const [loadedQuery, setLoadedQuery] =
+    useState<LoadedQuery | null>(null);
 
-  // Permite volver a consultar sin modificar artificialmente la fecha.
+  // Permite actualizar la agenda.
   const [reloadVersion, setReloadVersion] = useState(0);
 
   const [selectedAppointment, setSelectedAppointment] =
@@ -147,8 +152,11 @@ export default function AgendaPage() {
     appointments: AgendaAppointment[];
   } | null>(null);
 
-  const [createTime, setCreateTime] = useState<string | null>(null);
+  const [createTime, setCreateTime] = useState<string | null>(
+    null
+  );
 
+  // Cargar citas
   useEffect(() => {
     let cancelled = false;
 
@@ -193,7 +201,6 @@ export default function AgendaPage() {
             : "No se pudieron cargar las citas."
         );
 
-        // No vaciamos appointments.
         // Conservamos los últimos datos disponibles.
       } finally {
         if (!cancelled) {
@@ -210,8 +217,8 @@ export default function AgendaPage() {
     };
   }, [date, view, reloadVersion]);
 
-  // Mientras se consulta una nueva fecha, mostramos la última
-  // consulta exitosa para evitar cambios bruscos en pantalla.
+  // Mantener visible la última consulta exitosa
+  // durante una actualización.
   const displayDate = loadedQuery?.date ?? date;
   const displayView = loadedQuery?.view ?? view;
 
@@ -220,25 +227,32 @@ export default function AgendaPage() {
 
     return appointments.filter(
       (appointment) =>
-        getDateKey(new Date(appointment.scheduledAt)) === selectedDateKey
+        getDateKey(new Date(appointment.scheduledAt)) ===
+        selectedDateKey
     );
   }, [appointments, displayDate]);
 
+  // Abrir creación
   const openCreate = (time = "09:00") => {
     setCreateTime(time);
   };
-const openCreateForDate = (selectedDate: Date) => {
-  setDate(selectedDate);
-  setCreateTime("09:00");
-};
+
+  const openCreateForDate = (selectedDate: Date) => {
+    setDate(selectedDate);
+    setCreateTime("09:00");
+  };
+
+  // Cerrar detalle
   const closeAppointmentDetails = () => {
     setSelectedAppointment(null);
   };
 
+  // Cerrar grupo
   const closeGroup = () => {
     setSelectedGroup(null);
   };
 
+  // Seleccionar cita desde grupo
   const handleSelectFromGroup = (
     appointment: AgendaAppointment
   ) => {
@@ -246,6 +260,7 @@ const openCreateForDate = (selectedDate: Date) => {
     setSelectedAppointment(appointment);
   };
 
+  // Actualizar agenda
   const reloadAppointments = () => {
     setReloadVersion((current) => current + 1);
   };
@@ -265,7 +280,7 @@ const openCreateForDate = (selectedDate: Date) => {
           onDateChange={setDate}
         />
 
-        {/* Indicador discreto de actualización */}
+        {/* Indicador de actualización */}
         {isFetching && hasLoadedData && (
           <div
             className="flex items-center gap-2 text-xs font-medium text-violet-600"
@@ -283,6 +298,7 @@ const openCreateForDate = (selectedDate: Date) => {
             <p className="text-sm text-red-700">{error}</p>
 
             <button
+              type="button"
               onClick={reloadAppointments}
               className="inline-flex items-center gap-2 self-start rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 transition-colors hover:bg-red-100"
             >
@@ -302,62 +318,61 @@ const openCreateForDate = (selectedDate: Date) => {
           </div>
         ) : (
           <>
-            {/* Agenda diaria */}
-{/* Vista diaria */}
-{displayView === "day" && (
-  <section className="space-y-4">
-    <div className="flex items-center justify-between">
-      <div>
-        <h2 className="text-lg font-bold text-neutral-900">
-          Citas del día
-        </h2>
+            {/* Vista diaria */}
+            {displayView === "day" && (
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-bold text-neutral-900">
+                      Citas del día
+                    </h2>
 
-        <p className="mt-1 text-sm text-neutral-500">
-          {dateFormatter.format(displayDate)} ·{" "}
-          {dayAppointments.length}{" "}
-          {dayAppointments.length === 1
-            ? "cita registrada"
-            : "citas registradas"}
-        </p>
-      </div>
-    </div>
+                    <p className="mt-1 text-sm text-neutral-500">
+                      {dateFormatter.format(displayDate)} ·{" "}
+                      {dayAppointments.length}{" "}
+                      {dayAppointments.length === 1
+                        ? "cita registrada"
+                        : "citas registradas"}
+                    </p>
+                  </div>
+                </div>
 
-    <DayTimeline
-      appointments={dayAppointments}
-      onSelect={setSelectedAppointment}
-      onSelectGroup={(time, groupAppointments) =>
-        setSelectedGroup({
-          time,
-          appointments: groupAppointments,
-        })
-      }
-      onCreate={openCreate}
-    />
-  </section>
-)}
+                <DayTimeline
+                  appointments={dayAppointments}
+                  onSelect={setSelectedAppointment}
+                  onSelectGroup={(time, groupAppointments) =>
+                    setSelectedGroup({
+                      time,
+                      appointments: groupAppointments,
+                    })
+                  }
+                  onCreate={openCreate}
+                />
+              </section>
+            )}
 
-{/* Vista semanal */}
-{displayView === "week" && (
-  <AgendaWeekView
-    date={displayDate}
-    appointments={appointments}
-    onSelect={setSelectedAppointment}
-    onCreate={openCreateForDate}
-  />
-)}
+            {/* Vista semanal */}
+            {displayView === "week" && (
+              <AgendaWeekView
+                date={displayDate}
+                appointments={appointments}
+                onSelect={setSelectedAppointment}
+                onCreate={openCreateForDate}
+              />
+            )}
 
-{/* Vista mensual */}
-{displayView === "month" && (
-  <MonthCalendar
-    date={displayDate}
-    appointments={appointments}
-    onDateChange={setDate}
-    onSelectDay={(selectedDate) => {
-      setDate(selectedDate);
-      setView("day");
-    }}
-  />
-)}
+            {/* Vista mensual */}
+            {displayView === "month" && (
+              <MonthCalendar
+                date={displayDate}
+                appointments={appointments}
+                onDateChange={setDate}
+                onSelectDay={(selectedDate) => {
+                  setDate(selectedDate);
+                  setView("day");
+                }}
+              />
+            )}
           </>
         )}
 
@@ -371,105 +386,12 @@ const openCreateForDate = (selectedDate: Date) => {
           />
         )}
 
-        {/* Modal de detalle */}
+        {/* Modal de detalle de cita */}
         {selectedAppointment && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            onClick={closeAppointmentDetails}
-          >
-            <div
-              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-neutral-900">
-                    Detalle de la cita
-                  </h3>
-
-                  <p className="mt-1 text-sm text-neutral-500">
-                    Información de la reserva
-                  </p>
-                </div>
-
-                <button
-                  onClick={closeAppointmentDetails}
-                  className="rounded-lg p-2 text-neutral-500 transition-colors hover:bg-neutral-100"
-                  aria-label="Cerrar detalle"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="mt-6 space-y-5">
-                <div>
-                  <p className="text-xs font-medium text-neutral-400">
-                    CLIENTA
-                  </p>
-
-                  <p className="mt-1 font-semibold text-neutral-900">
-                    {selectedAppointment.clientName}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-xl bg-neutral-100">
-                    <Clock3 size={18} className="text-neutral-600" />
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-neutral-400">
-                      Fecha y hora
-                    </p>
-
-                    <p className="mt-1 font-medium text-neutral-900">
-                      {dateFormatter.format(
-                        new Date(selectedAppointment.scheduledAt)
-                      )}{" "}
-                      ·{" "}
-                      {timeFormatter.format(
-                        new Date(selectedAppointment.scheduledAt)
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-neutral-400">
-                    SERVICIOS
-                  </p>
-
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {selectedAppointment.services.map(
-                      (service, index) => (
-                        <span
-                          key={`${service}-${index}`}
-                          className="rounded-lg bg-neutral-100 px-3 py-2 text-sm text-neutral-700"
-                        >
-                          {service}
-                        </span>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-neutral-400">
-                    ESTADO
-                  </p>
-
-                  <p className="mt-1 text-sm font-medium text-neutral-800">
-                    {{
-                      SCHEDULED: "Programada",
-                      COMPLETED: "Completada",
-                      CANCELLED: "Cancelada",
-                      DECLINED: "Rechazada",
-                    }[selectedAppointment.status]}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <AppointmentDetailsModal
+            appointment={selectedAppointment}
+            onClose={closeAppointmentDetails}
+          />
         )}
 
         {/* Modal de creación */}
@@ -484,15 +406,18 @@ const openCreateForDate = (selectedDate: Date) => {
             }}
           />
         )}
-<FloatingActionButton
-  actions={[
-    {
-      label: "Nueva cita",
-      icon: CalendarPlus,
-      onClick: () => openCreate(),
-    },
-  ]}
-/>
+
+        {/* Botón flotante */}
+        <FloatingActionButton
+          actions={[
+            {
+              label: "Nueva cita",
+              icon: CalendarPlus,
+              onClick: () => openCreate(),
+            },
+          ]}
+        />
+
       </div>
     </main>
   );

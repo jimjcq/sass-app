@@ -13,16 +13,19 @@ interface Props {
 
 const statusLabels = {
   SCHEDULED: "Programada",
+  CONFIRMED: "Confirmada",
   COMPLETED: "Completada",
   CANCELLED: "Cancelada",
-  DECLINED: "Rechazada",
+  DECLINED: "No desea el servicio",
 } as const;
 
 const statusStyles = {
   SCHEDULED:
     "bg-blue-50 text-blue-700 ring-blue-600/10 dark:bg-blue-950/40 dark:text-blue-300",
-  COMPLETED:
+  CONFIRMED:
     "bg-emerald-50 text-emerald-700 ring-emerald-600/10 dark:bg-emerald-950/40 dark:text-emerald-300",
+  COMPLETED:
+    "bg-neutral-100 text-neutral-600 ring-neutral-500/10 dark:bg-neutral-800 dark:text-neutral-300",
   CANCELLED:
     "bg-neutral-100 text-neutral-500 ring-neutral-500/10 dark:bg-neutral-800 dark:text-neutral-400",
   DECLINED:
@@ -71,17 +74,21 @@ export default function AppointmentGroupModal({
           </div>
 
           {/* Encabezado */}
-          <div className="
-            flex items-center justify-between gap-3
-            border-b border-neutral-100 px-5 py-4
-            dark:border-neutral-800
-          ">
+          <div
+            className="
+              flex items-center justify-between gap-3
+              border-b border-neutral-100 px-5 py-4
+              dark:border-neutral-800
+            "
+          >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="
-                flex h-10 w-10 shrink-0 items-center justify-center
-                rounded-xl bg-neutral-100 text-neutral-700
-                dark:bg-neutral-800 dark:text-neutral-200
-              ">
+              <div
+                className="
+                  flex h-10 w-10 shrink-0 items-center justify-center
+                  rounded-xl bg-neutral-100 text-neutral-700
+                  dark:bg-neutral-800 dark:text-neutral-200
+                "
+              >
                 <CalendarDays size={19} />
               </div>
 
@@ -126,10 +133,12 @@ export default function AppointmentGroupModal({
           </div>
 
           {/* Contenido */}
-          <div className="
-            min-h-0 flex-1 space-y-2 overflow-y-auto
-            overscroll-contain p-4 sm:p-5
-          ">
+          <div
+            className="
+              min-h-0 flex-1 space-y-2 overflow-y-auto
+              overscroll-contain p-4 sm:p-5
+            "
+          >
             {appointments.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 dark:bg-neutral-800">
@@ -198,12 +207,14 @@ export default function AppointmentGroupModal({
           </div>
 
           {/* Pie */}
-          <div className="
-            border-t border-neutral-100 bg-neutral-50/70
-            px-5 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]
-            dark:border-neutral-800 dark:bg-neutral-900
-            sm:pb-3
-          ">
+          <div
+            className="
+              border-t border-neutral-100 bg-neutral-50/70
+              px-5 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]
+              dark:border-neutral-800 dark:bg-neutral-900
+              sm:pb-3
+            "
+          >
             <button
               type="button"
               onClick={onClose}

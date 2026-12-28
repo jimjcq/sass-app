@@ -46,11 +46,17 @@ const statusStyles = {
     card: "border-blue-200 bg-blue-50/70 hover:bg-blue-50",
     text: "text-blue-800",
   },
-  COMPLETED: {
-    label: "Completada",
+  CONFIRMED: {
+    label: "Confirmada",
     dot: "bg-emerald-500",
     card: "border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50",
     text: "text-emerald-800",
+  },
+  COMPLETED: {
+    label: "Completada",
+    dot: "bg-teal-600",
+    card: "border-teal-200 bg-teal-50/70 hover:bg-teal-50",
+    text: "text-teal-800",
   },
   CANCELLED: {
     label: "Cancelada",
@@ -59,7 +65,7 @@ const statusStyles = {
     text: "text-neutral-600",
   },
   DECLINED: {
-    label: "Rechazada",
+    label: "No desea servicio",
     dot: "bg-rose-500",
     card: "border-rose-200 bg-rose-50/70 hover:bg-rose-50",
     text: "text-rose-800",
@@ -147,8 +153,12 @@ function AppointmentCard({
       `}
     >
       <div className="flex items-center gap-1.5">
-        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`} />
-        <span className={`text-[11px] font-semibold tabular-nums ${status.text}`}>
+        <span
+          className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`}
+        />
+        <span
+          className={`text-[11px] font-semibold tabular-nums ${status.text}`}
+        >
           {time ?? "--:--"}
         </span>
       </div>
@@ -181,9 +191,11 @@ export default function AgendaWeekView({
   const [selectedDayKey, setSelectedDayKey] = useState(
     getDateKey(date)
   );
-useEffect(() => {
-  setSelectedDayKey(getDateKey(date));
-}, [date]);
+
+  useEffect(() => {
+    setSelectedDayKey(getDateKey(date));
+  }, [date]);
+
   const appointmentsByDay = useMemo(() => {
     const grouped: Record<string, AgendaAppointment[]> = {};
 
@@ -217,7 +229,7 @@ useEffect(() => {
   const selectedAppointments =
     appointmentsByDay[getDateKey(selectedDay)] ?? [];
 
-const renderDay = (day: Date) => {
+  const renderDay = (day: Date) => {
     const key = getDateKey(day);
     const dayAppointments = appointmentsByDay[key] ?? [];
     const isToday = key === todayKey;
@@ -293,7 +305,9 @@ const renderDay = (day: Date) => {
           </h2>
           <p className="mt-0.5 text-xs text-neutral-400">
             {appointments.length}{" "}
-            {appointments.length === 1 ? "cita registrada" : "citas registradas"}
+            {appointments.length === 1
+              ? "cita registrada"
+              : "citas registradas"}
           </p>
         </div>
 
@@ -443,3 +457,4 @@ const renderDay = (day: Date) => {
     </section>
   );
 }
+

@@ -38,11 +38,17 @@ const statusStyles = {
     dot: "bg-blue-500",
     border: "border-l-blue-500",
   },
-  COMPLETED: {
-    label: "Completada",
+  CONFIRMED: {
+    label: "Confirmada",
     badge: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     dot: "bg-emerald-500",
     border: "border-l-emerald-500",
+  },
+  COMPLETED: {
+    label: "Completada",
+    badge: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    dot: "bg-emerald-600",
+    border: "border-l-emerald-600",
   },
   CANCELLED: {
     label: "Cancelada",
@@ -51,7 +57,7 @@ const statusStyles = {
     border: "border-l-neutral-400",
   },
   DECLINED: {
-    label: "Rechazada",
+    label: "No desea servicio",
     badge: "bg-rose-50 text-rose-700 ring-rose-200",
     dot: "bg-rose-500",
     border: "border-l-rose-500",
