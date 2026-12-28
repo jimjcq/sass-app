@@ -1,13 +1,8 @@
 
 
-import { Layers, Plus } from "lucide-react";
-import { motion } from "motion/react";
+import { Layers } from "lucide-react";
 
-interface Props {
-  onNew: () => void;
-}
-
-export default function ClientsHeader({ onNew }: Props) {
+export default function ClientsHeader() {
   return (
     <header className="flex flex-col gap-5">
       {/* Contexto */}
@@ -28,28 +23,6 @@ export default function ClientsHeader({ onNew }: Props) {
           Administra la información y el historial de tus clientas.
         </p>
       </div>
-
-      {/* Botón compacto */}
-      <motion.button
-        type="button"
-        onClick={onNew}
-        whileTap={{ scale: 0.97 }}
-        transition={{ duration: 0.15 }}
-        className="
-          inline-flex h-11 w-fit items-center justify-center gap-2
-          self-start rounded-xl bg-neutral-950
-          px-5 text-sm font-semibold text-white
-          shadow-sm transition-colors duration-150
-          hover:bg-neutral-800
-          focus-visible:outline-none focus-visible:ring-2
-          focus-visible:ring-neutral-400 focus-visible:ring-offset-2
-          dark:bg-white dark:text-neutral-950
-          dark:hover:bg-neutral-200
-        "
-      >
-        <Plus size={19} strokeWidth={2.2} />
-        Nuevo cliente
-      </motion.button>
     </header>
   );
 }

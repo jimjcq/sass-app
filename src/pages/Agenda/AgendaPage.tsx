@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X, Clock3, RefreshCw } from "lucide-react";
 
+import AgendaHeader from "./components/AgendaHeader";
 import AgendaToolbar, {
   type AgendaView,
 } from "./components/AgendaToolbar";
@@ -254,6 +255,8 @@ const openCreateForDate = (selectedDate: Date) => {
   return (
     <main className="min-h-screen bg-neutral-50 p-4 md:p-8">
       <div className="mx-auto max-w-[1600px] space-y-6">
+
+        <AgendaHeader />
 
         <AgendaToolbar
           view={view}
