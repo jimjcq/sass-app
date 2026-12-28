@@ -14,8 +14,16 @@ import AppointmentFlowModal from "./components/appointments/AppointmentFlowModal
 import AppointmentDetailsModal from "./components/AppointmentDetailsModal";
 import AgendaWeekView from "./components/AgendaWeekView";
 
-import type { AgendaAppointment } from "./types/agenda.types";
-import { getAppointments } from "../../services/appointments.service";
+import type {
+  AgendaAppointment,
+  AppointmentStatus,
+} from "./types/agenda.types";
+
+import {
+  getAppointments,
+  updateAppointment,
+  cancelAppointment,
+} from "../../services/appointments.service";
 import FloatingActionButton from "../../components/FloatingActionButton";
 
 const TIME_ZONE = "America/Lima";
@@ -264,7 +272,38 @@ export default function AgendaPage() {
   const reloadAppointments = () => {
     setReloadVersion((current) => current + 1);
   };
+// Actualizar estado de una cita
+const handleAppointmentStatusChange = async (
+  status: AppointmentStatus
+) => {
+  if (!selectedAppointment) return;
 
+  const appointmentId = selectedAppointment.id;
+
+  // Cancelación mediante DELETE
+  if (status === "CANCELLED") {
+    await cancelAppointment(appointmentId);
+  } else {
+    // Confirmar, completar o marcar como no desea servicio
+    await updateAppointment(appointmentId, { status });
+  }
+
+  // Actualizar inmediatamente la agenda
+  setAppointments((current) =>
+    current.map((appointment) =>
+      appointment.id === appointmentId
+        ? { ...appointment, status }
+        : appointment
+    )
+  );
+
+  // Actualizar también la cita que está abierta en el modal
+  setSelectedAppointment((current) =>
+    current && current.id === appointmentId
+      ? { ...current, status }
+      : current
+  );
+};
   const hasLoadedData = loadedQuery !== null;
 
   return (
@@ -387,12 +426,13 @@ export default function AgendaPage() {
         )}
 
         {/* Modal de detalle de cita */}
-        {selectedAppointment && (
-          <AppointmentDetailsModal
-            appointment={selectedAppointment}
-            onClose={closeAppointmentDetails}
-          />
-        )}
+{selectedAppointment && (
+  <AppointmentDetailsModal
+    appointment={selectedAppointment}
+    onClose={closeAppointmentDetails}
+    onStatusChange={handleAppointmentStatusChange}
+  />
+)}
 
         {/* Modal de creación */}
         {createTime && (

@@ -5,6 +5,7 @@ const API_URL =
 
 export type AppointmentStatus =
   | "SCHEDULED"
+  | "CONFIRMED"
   | "COMPLETED"
   | "CANCELLED"
   | "DECLINED";
@@ -50,7 +51,6 @@ export interface AppointmentFormData {
   scheduledAt: string;
   serviceIds: number[];
   notes?: string | null;
-  advanceAmount?: number;
 }
 
 export interface AppointmentUpdateData {
@@ -107,10 +107,21 @@ export const getAppointments = (
   query.set("from", params.from);
   query.set("to", params.to);
 
-  if (params.status) query.set("status", params.status);
-  if (params.clientId) query.set("clientId", params.clientId);
-  if (params.limit) query.set("limit", String(params.limit));
-  if (params.cursor) query.set("cursor", String(params.cursor));
+  if (params.status) {
+    query.set("status", params.status);
+  }
+
+  if (params.clientId) {
+    query.set("clientId", params.clientId);
+  }
+
+  if (params.limit) {
+    query.set("limit", String(params.limit));
+  }
+
+  if (params.cursor) {
+    query.set("cursor", String(params.cursor));
+  }
 
   return request<AppointmentsList>(
     `/appointments?${query.toString()}`
