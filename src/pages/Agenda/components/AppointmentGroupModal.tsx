@@ -67,8 +67,6 @@ export default function AppointmentGroupModal({
       ...new Set(appointments.map((appointment) => appointment.clientId)),
     ];
 
-    setAdvanceBalances({});
-
     const loadBalances = async () => {
       const results = await Promise.all(
         clientIds.map(async (clientId) => {
