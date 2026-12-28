@@ -42,7 +42,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <EconomicSummary />
+<EconomicSummary
+  economics={dashboard.economics}
+  loading={dashboard.loading}
+/>
 
         <DashboardAlerts />
       </div>

@@ -39,17 +39,31 @@ export interface DashboardPopularService {
   count: number;
 }
 
+export interface DashboardEconomics {
+  salesTotal: number;
+  salesCount: number;
+  receivedToday: number;
+  receivedFromPayments: number;
+  receivedFromDeposits: number;
+  pendingBalance: number;
+}
+
 export interface DashboardDailyResponse {
   date: string;
+
   appointments: {
     stats: DashboardStats;
     upcoming: DashboardAppointment[];
   };
+
   popularServices: DashboardPopularService[];
+
   advances: {
     accountsWithBalance: number;
     availableBalance: number;
   };
+
+  economics: DashboardEconomics;
 }
 
 async function request<T>(path: string): Promise<T> {
@@ -72,3 +86,4 @@ async function request<T>(path: string): Promise<T> {
 export const getDailyDashboard = (): Promise<DashboardDailyResponse> => {
   return request<DashboardDailyResponse>("/dashboard/daily");
 };
+
