@@ -117,4 +117,10 @@ export function lookupClients(search: string) {
     `/clients/lookup?${query.toString()}`
   );
 }
+export async function extractWhatsAppName(search: string) {
+  const query = new URLSearchParams({ q: search });
 
+  return request<{ name: string | null }>(
+    `/clients/extract-whatsapp-name?${query.toString()}`
+  );
+}

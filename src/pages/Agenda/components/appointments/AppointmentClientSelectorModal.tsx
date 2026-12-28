@@ -17,10 +17,12 @@ import {
 
 import {
   lookupClients,
+  extractWhatsAppName,
   createClient,
   type Client,
   type ClientFormData,
 } from "../../../../services/clients.service";
+
 
 interface Props {
   open: boolean;
@@ -114,14 +116,24 @@ export default function AppointmentClientSelectorModal({
     }
   }, [open]);
 
-  function startRegistration() {
-    setIdentifier(search.trim());
-    setName("");
-    setError(null);
-    setMode("register");
-  }
+async function startRegistration() {
+  const cleanIdentifier = search.trim();
 
-  function handleIdentifierChange(value: string) {
+  setIdentifier(cleanIdentifier);
+  setName("");
+  setError(null);
+  setMode("register");
+
+  try {
+    const result = await extractWhatsAppName(cleanIdentifier);
+
+    if (result.name) {
+      setName(result.name);
+    }
+  } catch (err) {
+    console.error("Error al obtener nombre de WhatsApp:", err);
+  }
+}  function handleIdentifierChange(value: string) {
     setIdentifier(value.replace(/[^a-zA-Z0-9@+._-]/g, ""));
   }
 
