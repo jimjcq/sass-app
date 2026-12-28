@@ -4,41 +4,42 @@ import { useNavigate } from "react-router-dom";
 import {
   CalendarPlus,
   UserPlus,
-  Wallet,
   ReceiptText,
 } from "lucide-react";
 import { motion } from "motion/react";
 
-const actions = [
-  {
-    label: "Crear venta",
-    description: "Registrar una venta",
-    icon: ReceiptText,
-    path: "/ventas/nueva",
-    featured: true,
-  },
-  {
-    label: "Nueva cita",
-    description: "Agendar una clienta",
-    icon: CalendarPlus,
-    path: "/agenda",
-  },
-  {
-    label: "Nuevo cliente",
-    description: "Registrar una clienta",
-    icon: UserPlus,
-    path: "/clientes",
-  },
-  {
-    label: "Registrar adelanto",
-    description: "Gestionar adelantos",
-    icon: Wallet,
-    path: "/clientes",
-  },
-];
+interface Props {
+  onNewAppointment: () => void;
+  onNewClient: () => void;
+}
 
-export default function QuickActions() {
+export default function QuickActions({
+  onNewAppointment,
+  onNewClient,
+}: Props) {
   const navigate = useNavigate();
+
+  const actions = [
+    {
+      label: "Crear venta",
+      description: "Registrar una venta",
+      icon: ReceiptText,
+      onClick: () => navigate("/ventas/nueva"),
+      featured: true,
+    },
+    {
+      label: "Nueva cita",
+      description: "Agendar una clienta",
+      icon: CalendarPlus,
+      onClick: onNewAppointment,
+    },
+    {
+      label: "Nuevo cliente",
+      description: "Registrar una clienta",
+      icon: UserPlus,
+      onClick: onNewClient,
+    },
+  ];
 
   return (
     <section>
@@ -53,8 +54,9 @@ export default function QuickActions() {
           return (
             <motion.button
               key={action.label}
+              type="button"
               whileTap={{ scale: 0.97 }}
-              onClick={() => navigate(action.path)}
+              onClick={action.onClick}
               className={`flex min-h-24 items-center gap-3 rounded-2xl border p-3 text-left transition-all sm:p-4 ${
                 action.featured
                   ? "border-neutral-900 bg-neutral-900 text-white shadow-md hover:bg-neutral-800"
@@ -75,6 +77,7 @@ export default function QuickActions() {
                 <p className="text-sm font-bold">
                   {action.label}
                 </p>
+
                 <p
                   className={`mt-1 text-xs ${
                     action.featured

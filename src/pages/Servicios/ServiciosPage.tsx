@@ -87,9 +87,20 @@ export default function ServiciosPage() {
     }
   };
 
-  useEffect(() => {
-    void loadData();
-  }, []);
+    useEffect(() => {
+      let cancelled = false;
+
+      const timer = setTimeout(() => {
+        if (!cancelled) {
+          void loadData();
+        }
+      }, 0);
+
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }, []);
 
   const activeCategories = useMemo(
     () => categories.filter(category => category.isActive),

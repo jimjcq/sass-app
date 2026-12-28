@@ -81,7 +81,11 @@ export default function MetodosPagoPage() {
   }, []);
 
   useEffect(() => {
-    void loadMethods();
+    const timer = setTimeout(() => {
+      void loadMethods();
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, [loadMethods]);
 
   const filteredMethods = useMemo(() => {

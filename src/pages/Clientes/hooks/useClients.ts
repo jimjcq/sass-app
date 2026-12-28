@@ -1,3 +1,5 @@
+
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -10,6 +12,11 @@ import {
   type ClientFormData,
 } from "../../../services/clients.service";
 
+interface UseClientsOptions {
+  loadInitially?: boolean;
+  onSaved?: () => void;
+}
+
 const emptyForm: ClientFormData = {
   name: "",
   dni: "",
@@ -20,7 +27,10 @@ const emptyForm: ClientFormData = {
   bsuid: "",
 };
 
-export function useClients() {
+export function useClients({
+  loadInitially = true,
+  onSaved,
+}: UseClientsOptions = {}) {
   // Listado
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
@@ -28,7 +38,7 @@ export function useClients() {
   const [hasMore, setHasMore] = useState(false);
 
   // Estados de carga
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(loadInitially);
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -93,21 +103,23 @@ export function useClients() {
     []
   );
 
-  // Carga inicial
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void load("");
-    }, 0);
+// Carga inicial opcional
+useEffect(() => {
+  if (!loadInitially) return;
 
-    return () => {
-      clearTimeout(timer);
-      requestRef.current++;
+  const timer = setTimeout(() => {
+    void load("");
+  }, 0);
 
-      if (searchTimer.current) {
-        clearTimeout(searchTimer.current);
-      }
-    };
-  }, [load]);
+  return () => {
+    clearTimeout(timer);
+    requestRef.current++;
+
+    if (searchTimer.current) {
+      clearTimeout(searchTimer.current);
+    }
+  };
+}, [load, loadInitially]);
 
   // Búsqueda con debounce
   const handleSearch = (value: string) => {
@@ -220,12 +232,13 @@ export function useClients() {
 
         if (!search) {
           setClients((current) => [created, ...current]);
-        } else {
+        } else if (loadInitially) {
           void load(search);
         }
       }
 
       closeForm();
+      onSaved?.();
     } catch (err) {
       setError(
         err instanceof Error
@@ -292,3 +305,4 @@ export function useClients() {
     closeAdvanceDetails,
   };
 }
+
