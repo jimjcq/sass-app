@@ -132,23 +132,25 @@ export default function AppointmentDetailsModal({
     }
   };
 
+  const actionBase =
+    "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-neutral-900">
+        <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-neutral-900">
               Gestionar cita
             </h3>
-
-            <p className="mt-1 text-sm text-neutral-500">
+            <p className="mt-0.5 text-xs text-neutral-500">
               Información y acciones de la reserva
             </p>
           </div>
@@ -157,180 +159,186 @@ export default function AppointmentDetailsModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg p-2 text-neutral-500 transition-colors hover:bg-neutral-100 disabled:opacity-50"
+            className="ml-3 rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-100 disabled:opacity-50"
             aria-label="Cerrar detalle"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Acciones */}
-        <div className="mt-6">
-          <p className="mb-3 text-xs font-semibold text-neutral-400">
-            ACCIONES
-          </p>
-
+        {/* Contenido con scroll */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          {/* Acciones */}
           {!isFinalStatus && (
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleStatusChange("CONFIRMED")}
-                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-emerald-600 p-3 text-center text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50"
-              >
-                <CalendarCheck size={27} />
-                <span className="text-sm font-semibold">
-                  Confirmar cita
-                </span>
-              </button>
+            <section>
+              <p className="mb-2.5 text-[11px] font-semibold tracking-wider text-neutral-400">
+                ACCIONES
+              </p>
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleStatusChange("COMPLETED")}
-                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-200 p-3 text-center text-neutral-700 transition hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
-              >
-                <CheckCircle2 size={27} />
-                <span className="text-sm font-semibold">
-                  Completar
-                </span>
-              </button>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={saving || appointment.status === "CONFIRMED"}
+                  onClick={() => handleStatusChange("CONFIRMED")}
+                  className={`${actionBase} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}
+                >
+                  <CalendarCheck size={23} />
+                  <span className="text-sm font-semibold">
+                    {appointment.status === "CONFIRMED"
+                      ? "Cita confirmada"
+                      : "Confirmar cita"}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleStatusChange("DECLINED")}
-                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-200 p-3 text-center text-neutral-700 transition hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
-              >
-                <Ban size={27} />
-                <span className="text-sm font-semibold">
-                  No desea servicio
-                </span>
-              </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleStatusChange("COMPLETED")}
+                  className={`${actionBase} border-neutral-200 text-neutral-700 hover:bg-neutral-50`}
+                >
+                  <CheckCircle2 size={23} />
+                  <span className="text-sm font-semibold">
+                    Completar
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleStatusChange("CANCELLED")}
-                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 p-3 text-center text-red-600 transition hover:bg-red-50 active:scale-[0.98] disabled:opacity-50 dark:border-red-900 dark:hover:bg-red-950/40"
-              >
-                <CircleX size={27} />
-                <span className="text-sm font-semibold">
-                  Cancelar cita
-                </span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleStatusChange("DECLINED")}
+                  className={`${actionBase} border-neutral-200 text-neutral-700 hover:bg-neutral-50`}
+                >
+                  <Ban size={23} />
+                  <span className="text-sm font-semibold">
+                    No desea servicio
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleStatusChange("CANCELLED")}
+                  className={`${actionBase} border-red-200 text-red-600 hover:bg-red-50`}
+                >
+                  <CircleX size={23} />
+                  <span className="text-sm font-semibold">
+                    Cancelar cita
+                  </span>
+                </button>
+              </div>
+            </section>
           )}
 
+          {/* Estado de guardado */}
           {saving && (
-            <div className="mt-3 flex items-center justify-center gap-2 text-sm text-neutral-500">
-              <Loader2 size={16} className="animate-spin" />
+            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-neutral-500">
+              <Loader2 size={15} className="animate-spin" />
               Actualizando cita...
             </div>
           )}
 
+          {/* Error */}
           {error && (
             <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">
               {error}
             </p>
           )}
-        </div>
 
-        <div className="my-6 border-t border-neutral-100" />
+          <div className="my-4 border-t border-neutral-100" />
 
-        {/* Información */}
-        <div className="space-y-5">
-          {/* Clienta y adelantos */}
-          <div>
-            <p className="text-xs font-medium text-neutral-400">
-              CLIENTA
-            </p>
+          {/* Información */}
+          <div className="space-y-4">
+            {/* Clienta */}
+            <section>
+              <p className="text-[11px] font-semibold tracking-wider text-neutral-400">
+                CLIENTA
+              </p>
 
-            <p className="mt-1 font-semibold text-neutral-900">
-              {appointment.clientName}
-            </p>
+              <p className="mt-1 text-lg font-semibold text-neutral-900">
+                {appointment.clientName}
+              </p>
 
-            {/* Saldo de adelantos */}
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
-              <div className="flex items-center gap-2">
-                <WalletCards
-                  size={15}
-                  className="text-neutral-500"
-                />
+              {/* Saldo de adelantos */}
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <WalletCards
+                    size={16}
+                    className="shrink-0 text-neutral-500"
+                  />
+                  <span className="text-xs text-neutral-600">
+                    Saldo de adelantos
+                  </span>
+                </div>
 
-                <span className="text-xs text-neutral-600">
-                  Saldo de adelantos
-                </span>
+                {currentAdvance ? (
+                  currentAdvance.error ? (
+                    <span className="text-xs text-red-500">
+                      No disponible
+                    </span>
+                  ) : (
+                    <span className="text-sm font-semibold text-neutral-800">
+                      S/ {currentAdvance.balance.toFixed(2)}
+                    </span>
+                  )
+                ) : (
+                  <span className="text-xs text-neutral-400">
+                    Consultando...
+                  </span>
+                )}
+              </div>
+            </section>
+
+            {/* Fecha y hora */}
+            <section className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
+                <Clock3 size={19} className="text-neutral-600" />
               </div>
 
-              {currentAdvance ? (
-                currentAdvance.error ? (
-                  <span className="text-xs text-red-500">
-                    No disponible
-                  </span>
-                ) : (
-                  <span className="text-xs font-semibold text-neutral-800">
-                    S/ {currentAdvance.balance.toFixed(2)}
-                  </span>
-                )
-              ) : (
-                <span className="text-xs text-neutral-400">
-                  Consultando...
-                </span>
-              )}
-            </div>
-          </div>
+              <div className="min-w-0">
+                <p className="text-xs text-neutral-400">
+                  Fecha y hora
+                </p>
 
-          {/* Fecha y hora */}
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-neutral-100">
-              <Clock3 size={18} className="text-neutral-600" />
-            </div>
+                <p className="mt-0.5 text-sm font-semibold leading-5 text-neutral-900">
+                  {dateFormatter.format(scheduledDate)}
+                  {" · "}
+                  {timeFormatter.format(scheduledDate)}
+                </p>
+              </div>
+            </section>
 
-            <div>
-              <p className="text-xs text-neutral-400">
-                Fecha y hora
+            {/* Servicios */}
+            <section>
+              <p className="text-[11px] font-semibold tracking-wider text-neutral-400">
+                SERVICIOS
               </p>
 
-              <p className="mt-1 font-medium text-neutral-900">
-                {dateFormatter.format(scheduledDate)}
-                {" · "}
-                {timeFormatter.format(scheduledDate)}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {appointment.services.map((service, index) => (
+                  <span
+                    key={`${service}-${index}`}
+                    className="rounded-lg bg-neutral-100 px-3 py-2 text-sm text-neutral-700"
+                  >
+                    {service}
+                  </span>
+                ))}
+              </div>
+            </section>
+
+            {/* Estado */}
+            <section>
+              <p className="text-[11px] font-semibold tracking-wider text-neutral-400">
+                ESTADO ACTUAL
               </p>
-            </div>
-          </div>
 
-          {/* Servicios */}
-          <div>
-            <p className="text-xs font-medium text-neutral-400">
-              SERVICIOS
-            </p>
-
-            <div className="mt-2 flex flex-wrap gap-2">
-              {appointment.services.map((service, index) => (
-                <span
-                  key={`${service}-${index}`}
-                  className="rounded-lg bg-neutral-100 px-3 py-2 text-sm text-neutral-700"
-                >
-                  {service}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Estado */}
-          <div>
-            <p className="text-xs font-medium text-neutral-400">
-              ESTADO ACTUAL
-            </p>
-
-            <span
-              className={`mt-2 inline-flex rounded-lg px-3 py-2 text-sm font-semibold ${
-                statusStyles[appointment.status]
-              }`}
-            >
-              {statusLabels[appointment.status]}
-            </span>
+              <span
+                className={`mt-2 inline-flex rounded-lg px-3 py-1.5 text-sm font-semibold ${
+                  statusStyles[appointment.status]
+                }`}
+              >
+                {statusLabels[appointment.status]}
+              </span>
+            </section>
           </div>
         </div>
       </div>

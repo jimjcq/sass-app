@@ -1,14 +1,29 @@
 
 
-import { X, Clock3, CalendarDays, Users, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  X,
+  Clock3,
+  CalendarDays,
+  Users,
+  ChevronRight,
+  WalletCards,
+} from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+
 import type { AgendaAppointment } from "../types/agenda.types";
+import { getClientAdvances } from "../../../services/advances.service";
 
 interface Props {
   time: string;
   appointments: AgendaAppointment[];
   onClose: () => void;
   onSelect: (appointment: AgendaAppointment) => void;
+}
+
+interface AdvanceBalance {
+  balance: number;
+  error: boolean;
 }
 
 const statusLabels = {
@@ -38,6 +53,67 @@ export default function AppointmentGroupModal({
   onClose,
   onSelect,
 }: Props) {
+  const [advanceBalances, setAdvanceBalances] = useState<
+    Record<string, AdvanceBalance>
+  >({});
+
+  // Consultar el saldo de adelantos de cada clienta.
+  // Si una clienta tiene más de una cita en la lista,
+  // se realiza una sola consulta.
+  useEffect(() => {
+    let cancelled = false;
+
+    const clientIds = [
+      ...new Set(appointments.map((appointment) => appointment.clientId)),
+    ];
+
+    setAdvanceBalances({});
+
+    const loadBalances = async () => {
+      const results = await Promise.all(
+        clientIds.map(async (clientId) => {
+          try {
+            const account = await getClientAdvances(clientId);
+
+            return {
+              clientId,
+              data: {
+                balance: Number(account.balance),
+                error: false,
+              },
+            };
+          } catch {
+            return {
+              clientId,
+              data: {
+                balance: 0,
+                error: true,
+              },
+            };
+          }
+        })
+      );
+
+      if (cancelled) return;
+
+      const balances: Record<string, AdvanceBalance> = {};
+
+      results.forEach(({ clientId, data }) => {
+        balances[clientId] = data;
+      });
+
+      setAdvanceBalances(balances);
+    };
+
+    if (clientIds.length > 0) {
+      loadBalances();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appointments]);
+
   return (
     <AnimatePresence>
       <motion.div
@@ -154,55 +230,87 @@ export default function AppointmentGroupModal({
                 </p>
               </div>
             ) : (
-              appointments.map((appointment) => (
-                <button
-                  key={appointment.id}
-                  type="button"
-                  onClick={() => onSelect(appointment)}
-                  className="
-                    group flex w-full items-center justify-between gap-3
-                    rounded-xl border border-neutral-200
-                    bg-white p-3.5 text-left
-                    transition-all duration-150
-                    hover:border-neutral-300 hover:bg-neutral-50
-                    active:scale-[0.99]
-                    focus-visible:outline-none focus-visible:ring-2
-                    focus-visible:ring-neutral-400
-                    dark:border-neutral-800 dark:bg-neutral-900
-                    dark:hover:border-neutral-700 dark:hover:bg-neutral-800/60
-                  "
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
-                      {appointment.clientName}
-                    </p>
+              appointments.map((appointment) => {
+                const advance = advanceBalances[appointment.clientId];
 
-                    <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
-                      {appointment.services.join(" · ")}
-                    </p>
-
-                    <span
-                      className={`
-                        mt-2 inline-flex items-center rounded-md
-                        px-2 py-1 text-[10px] font-semibold
-                        ring-1 ring-inset
-                        ${statusStyles[appointment.status]}
-                      `}
-                    >
-                      {statusLabels[appointment.status]}
-                    </span>
-                  </div>
-
-                  <ChevronRight
-                    size={18}
+                return (
+                  <button
+                    key={appointment.id}
+                    type="button"
+                    onClick={() => onSelect(appointment)}
                     className="
-                      shrink-0 text-neutral-300 transition-transform
-                      group-hover:translate-x-0.5 group-hover:text-neutral-600
-                      dark:group-hover:text-neutral-300
+                      group flex w-full items-center justify-between gap-3
+                      rounded-xl border border-neutral-200
+                      bg-white p-3.5 text-left
+                      transition-all duration-150
+                      hover:border-neutral-300 hover:bg-neutral-50
+                      active:scale-[0.99]
+                      focus-visible:outline-none focus-visible:ring-2
+                      focus-visible:ring-neutral-400
+                      dark:border-neutral-800 dark:bg-neutral-900
+                      dark:hover:border-neutral-700 dark:hover:bg-neutral-800/60
                     "
-                  />
-                </button>
-              ))
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
+                        {appointment.clientName}
+                      </p>
+
+                      <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
+                        {appointment.services.join(" · ")}
+                      </p>
+
+                      {/* Saldo de adelantos */}
+                      <div className="mt-2 flex items-center gap-1.5">
+                        <WalletCards
+                          size={13}
+                          className="shrink-0 text-neutral-400"
+                        />
+
+                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Adelantos:
+                        </span>
+
+                        {advance ? (
+                          advance.error ? (
+                            <span className="text-[11px] text-neutral-400">
+                              No disponible
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">
+                              S/ {advance.balance.toFixed(2)}
+                            </span>
+                          )
+                        ) : (
+                          <span className="text-[11px] text-neutral-400">
+                            Consultando...
+                          </span>
+                        )}
+                      </div>
+
+                      <span
+                        className={`
+                          mt-2 inline-flex items-center rounded-md
+                          px-2 py-1 text-[10px] font-semibold
+                          ring-1 ring-inset
+                          ${statusStyles[appointment.status]}
+                        `}
+                      >
+                        {statusLabels[appointment.status]}
+                      </span>
+                    </div>
+
+                    <ChevronRight
+                      size={18}
+                      className="
+                        shrink-0 text-neutral-300 transition-transform
+                        group-hover:translate-x-0.5 group-hover:text-neutral-600
+                        dark:group-hover:text-neutral-300
+                      "
+                    />
+                  </button>
+                );
+              })
             )}
           </div>
 
