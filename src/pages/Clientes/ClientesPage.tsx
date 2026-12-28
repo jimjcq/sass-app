@@ -8,7 +8,8 @@ import ClientsList from "./components/ClientsList";
 import ClientFormModal from "./components/ClientFormModal";
 import ClientAdvanceModal from "./components/ClientAdvanceModal";
 import { useClients } from "./hooks/useClients";
-
+import FloatingActionButton from "../../components/FloatingActionButton";
+import { UserPlus } from "lucide-react";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const sectionVariants = {
@@ -93,6 +94,15 @@ export default function ClientesPage() {
         />
 
       </div>
+<FloatingActionButton
+  actions={[
+    {
+      label: "Nuevo cliente",
+      icon: UserPlus,
+      onClick: clients.openNew,
+    },
+  ]}
+/>
     </main>
   );
 }

@@ -14,7 +14,8 @@ import AppointmentFlowModal from "./components/appointments/AppointmentFlowModal
 import AgendaWeekView from "./components/AgendaWeekView";
 import type { AgendaAppointment } from "./types/agenda.types";
 import { getAppointments } from "../../services/appointments.service";
-
+import FloatingActionButton from "../../components/FloatingActionButton";
+import { CalendarPlus } from "lucide-react";
 const TIME_ZONE = "America/Lima";
 
 const dateFormatter = new Intl.DateTimeFormat("es-PE", {
@@ -483,6 +484,15 @@ const openCreateForDate = (selectedDate: Date) => {
             }}
           />
         )}
+<FloatingActionButton
+  actions={[
+    {
+      label: "Nueva cita",
+      icon: CalendarPlus,
+      onClick: () => openCreate(),
+    },
+  ]}
+/>
       </div>
     </main>
   );
