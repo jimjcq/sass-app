@@ -39,7 +39,7 @@ export default function ClientesPage() {
           variants={sectionVariants}
           className="px-4 pb-4 pt-5 md:px-0 md:pt-0"
         >
-      <ClientsHeader />
+        <ClientsHeader />
         </motion.header>
 
         {/* Buscador */}

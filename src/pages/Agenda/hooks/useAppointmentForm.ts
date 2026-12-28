@@ -1,13 +1,22 @@
+
+
 import { useEffect, useMemo, useState } from "react";
 import type { Client } from "../../../services/clients.service";
 import { getServices, type Service } from "../../../services/services.service";
 import { createAppointment } from "../../../services/appointments.service";
+import {
+  getPaymentMethods,
+  type PaymentMethod,
+} from "../../../services/payment-methods.service.ts";
+import { createClientAdvanceDeposit } from "../../../services/advances.service";
 
 interface Params {
   date: Date;
   initialTime: string;
   client: Client | null;
   onCreated: () => void;
+  advanceAmount?: string;
+  paymentMethodId?: string;
 }
 
 export function useAppointmentForm({
@@ -15,46 +24,64 @@ export function useAppointmentForm({
   initialTime,
   client,
   onCreated,
+  advanceAmount = "",
+  paymentMethodId = "",
 }: Params) {
   const [services, setServices] = useState<Service[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedServiceIds, setSelectedServiceIds] = useState<number[]>([]);
+
   const [appointmentDate, setAppointmentDate] = useState(() => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   });
+
   const [appointmentTime, setAppointmentTime] = useState(initialTime);
 
   const [loadingData, setLoadingData] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [appointmentCreated, setAppointmentCreated] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadServices() {
+    async function loadData() {
       try {
         setLoadingData(true);
-        const result = await getServices();
+
+        const [servicesResult, paymentMethodsResult] = await Promise.all([
+          getServices(),
+          getPaymentMethods(),
+        ]);
 
         if (!cancelled) {
-          setServices(result.filter((service) => service.isActive));
+          setServices(
+            servicesResult.filter((service) => service.isActive)
+          );
+
+          setPaymentMethods(
+            paymentMethodsResult.filter((method) => method.isActive)
+          );
         }
       } catch (err) {
         if (!cancelled) {
           setError(
             err instanceof Error
               ? err.message
-              : "No se pudieron cargar los servicios."
+              : "No se pudieron cargar los datos del formulario."
           );
         }
       } finally {
-        if (!cancelled) setLoadingData(false);
+        if (!cancelled) {
+          setLoadingData(false);
+        }
       }
     }
 
-    void loadServices();
+    void loadData();
 
     return () => {
       cancelled = true;
@@ -90,6 +117,13 @@ export function useAppointmentForm({
     event.preventDefault();
     setError(null);
 
+    if (appointmentCreated) {
+      setError(
+        "La cita ya fue creada. No vuelvas a enviarla; cierra este formulario."
+      );
+      return;
+    }
+
     if (!client) {
       setError("Selecciona una clienta.");
       return;
@@ -103,6 +137,33 @@ export function useAppointmentForm({
     if (!appointmentDate || !appointmentTime) {
       setError("Selecciona la fecha y hora de la cita.");
       return;
+    }
+
+    const parsedAdvance =
+      advanceAmount.trim() === "" ? 0 : Number(advanceAmount);
+
+    if (!Number.isFinite(parsedAdvance) || parsedAdvance < 0) {
+      setError("El adelanto debe ser un monto válido.");
+      return;
+    }
+
+    const parsedPaymentMethodId = Number(paymentMethodId);
+
+    if (parsedAdvance > 0) {
+      if (!paymentMethodId || !Number.isInteger(parsedPaymentMethodId)) {
+        setError("Selecciona el medio de pago del adelanto.");
+        return;
+      }
+
+      const selectedPaymentMethod = paymentMethods.find(
+        (method) =>
+          method.id === parsedPaymentMethodId && method.isActive
+      );
+
+      if (!selectedPaymentMethod) {
+        setError("El método de pago seleccionado no está disponible.");
+        return;
+      }
     }
 
     const [year, month, day] = appointmentDate.split("-").map(Number);
@@ -131,11 +192,34 @@ export function useAppointmentForm({
     try {
       setSaving(true);
 
+      // 1. Crear la cita
       await createAppointment({
         clientId: client.id,
         scheduledAt: scheduledDate.toISOString(),
         serviceIds: selectedServiceIds,
       });
+
+      setAppointmentCreated(true);
+
+      // 2. Registrar el adelanto, si corresponde
+      if (parsedAdvance > 0) {
+        try {
+          await createClientAdvanceDeposit(client.id, {
+            paymentMethodId: parsedPaymentMethodId,
+            amount: parsedAdvance,
+            description: "Adelanto por reserva de cita",
+          });
+        } catch (err) {
+          setError(
+            `La cita se creó correctamente, pero no se pudo registrar el adelanto: ${
+              err instanceof Error
+                ? err.message
+                : "Error desconocido"
+            }. No vuelvas a registrar la cita.`
+          );
+          return;
+        }
+      }
 
       onCreated();
     } catch (err) {
@@ -151,6 +235,7 @@ export function useAppointmentForm({
 
   return {
     services,
+    paymentMethods,
     selectedServiceIds,
     selectedServices,
     totalPrice,
@@ -159,9 +244,11 @@ export function useAppointmentForm({
     loadingData,
     saving,
     error,
+    appointmentCreated,
     setAppointmentDate,
     setAppointmentTime,
     toggleService,
     handleSubmit,
   };
 }
+

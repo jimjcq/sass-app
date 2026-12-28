@@ -21,11 +21,13 @@ export default function AppointmentFlowModal({
 }: Props) {
   const [client, setClient] = useState<Client | null>(null);
   const [selectorOpen, setSelectorOpen] = useState(true);
+  const [advanceAmount, setAdvanceAmount] = useState("");
+  const [paymentMethodId, setPaymentMethodId] = useState("");
 
   function handleSelectClient(selectedClient: Client) {
-    console.log("CLIENTA SELECCIONADA:", selectedClient);
-
     setClient(selectedClient);
+    setAdvanceAmount("");
+    setPaymentMethodId("");
     setSelectorOpen(false);
   }
 
@@ -41,12 +43,6 @@ export default function AppointmentFlowModal({
     }
   }
 
-  console.log({
-    selectorOpen,
-    selectedClient: client,
-    formVisible: !selectorOpen && client !== null,
-  });
-
   return (
     <>
       <AppointmentFormModal
@@ -55,6 +51,10 @@ export default function AppointmentFlowModal({
         selectedClient={client}
         visible={!selectorOpen && client !== null}
         onChangeClient={handleChangeClient}
+        advanceAmount={advanceAmount}
+        onAdvanceAmountChange={setAdvanceAmount}
+        paymentMethodId={paymentMethodId}
+        onPaymentMethodChange={setPaymentMethodId}
         onClose={onClose}
         onCreated={onCreated}
       />

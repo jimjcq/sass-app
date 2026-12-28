@@ -16,6 +16,10 @@ interface Props {
   selectedClient: Client | null;
   visible: boolean;
   onChangeClient: () => void;
+  advanceAmount: string;
+  onAdvanceAmountChange: (value: string) => void;
+  paymentMethodId: string;
+  onPaymentMethodChange: (value: string) => void;
   onClose: () => void;
   onCreated: () => void;
 }
@@ -26,6 +30,10 @@ export default function AppointmentFormModal({
   selectedClient,
   visible,
   onChangeClient,
+  advanceAmount,
+  onAdvanceAmountChange,
+  paymentMethodId,
+  onPaymentMethodChange,
   onClose,
   onCreated,
 }: Props) {
@@ -34,6 +42,8 @@ export default function AppointmentFormModal({
     initialTime,
     client: selectedClient,
     onCreated,
+    advanceAmount,
+    paymentMethodId,
   });
 
   if (!visible) return null;
@@ -58,7 +68,6 @@ export default function AppointmentFormModal({
         "
         onClick={(event) => event.stopPropagation()}
       >
-        {/* Header fijo */}
         <div className="shrink-0">
           <AppointmentHeader onClose={onClose} />
         </div>
@@ -67,7 +76,6 @@ export default function AppointmentFormModal({
           onSubmit={form.handleSubmit}
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
-          {/* Contenido con scroll vertical */}
           <div
             className="
               min-h-0 min-w-0 flex-1
@@ -92,6 +100,11 @@ export default function AppointmentFormModal({
                 <AppointmentClientCard
                   client={selectedClient}
                   onChange={onChangeClient}
+                  advanceAmount={advanceAmount}
+                  onAdvanceAmountChange={onAdvanceAmountChange}
+                  paymentMethodId={paymentMethodId}
+                  onPaymentMethodChange={onPaymentMethodChange}
+                  paymentMethods={form.paymentMethods}
                 />
               )}
 
@@ -119,7 +132,6 @@ export default function AppointmentFormModal({
             </div>
           </div>
 
-          {/* Footer fijo */}
           <div
             className="
               z-10 shrink-0 border-t border-gray-100
@@ -131,6 +143,8 @@ export default function AppointmentFormModal({
               saving={form.saving}
               disabled={
                 form.loadingData ||
+                form.saving ||
+                form.appointmentCreated ||
                 !selectedClient ||
                 form.selectedServiceIds.length === 0
               }

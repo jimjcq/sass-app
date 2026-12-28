@@ -50,6 +50,7 @@ export interface AppointmentFormData {
   scheduledAt: string;
   serviceIds: number[];
   notes?: string | null;
+  advanceAmount?: number;
 }
 
 export interface AppointmentUpdateData {
