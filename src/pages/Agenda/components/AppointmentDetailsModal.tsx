@@ -1,6 +1,6 @@
 
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   X,
   Clock3,
@@ -9,16 +9,26 @@ import {
   Ban,
   CircleX,
   Loader2,
+  WalletCards,
 } from "lucide-react";
+
 import type {
   AgendaAppointment,
   AppointmentStatus,
 } from "../types/agenda.types";
 
+import { getClientAdvances } from "../../../services/advances.service";
+
 interface Props {
   appointment: AgendaAppointment;
   onClose: () => void;
   onStatusChange: (status: AppointmentStatus) => Promise<void>;
+}
+
+interface AdvanceInfo {
+  clientId: string;
+  balance: number;
+  error?: boolean;
 }
 
 const TIME_ZONE = "America/Lima";
@@ -60,12 +70,48 @@ export default function AppointmentDetailsModal({
 }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [advanceInfo, setAdvanceInfo] = useState<AdvanceInfo | null>(null);
 
   const scheduledDate = new Date(appointment.scheduledAt);
 
-  const isFinalStatus = ["COMPLETED", "CANCELLED", "DECLINED"].includes(
-    appointment.status
-  );
+  const isFinalStatus = [
+    "COMPLETED",
+    "CANCELLED",
+    "DECLINED",
+  ].includes(appointment.status);
+
+  // Consultar saldo de adelantos de la clienta
+  useEffect(() => {
+    let cancelled = false;
+
+    getClientAdvances(appointment.clientId)
+      .then((account) => {
+        if (cancelled) return;
+
+        setAdvanceInfo({
+          clientId: appointment.clientId,
+          balance: Number(account.balance),
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+
+        setAdvanceInfo({
+          clientId: appointment.clientId,
+          balance: 0,
+          error: true,
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appointment.clientId]);
+
+  const currentAdvance =
+    advanceInfo?.clientId === appointment.clientId
+      ? advanceInfo
+      : null;
 
   const handleStatusChange = async (status: AppointmentStatus) => {
     if (saving || status === appointment.status) return;
@@ -124,48 +170,54 @@ export default function AppointmentDetailsModal({
             ACCIONES
           </p>
 
-          {appointment.status === "SCHEDULED" && (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleStatusChange("CONFIRMED")}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-            >
-              <CalendarCheck size={18} />
-              Confirmar cita
-            </button>
-          )}
-
           {!isFinalStatus && (
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleStatusChange("CONFIRMED")}
+                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl bg-emerald-600 p-3 text-center text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50"
+              >
+                <CalendarCheck size={27} />
+                <span className="text-sm font-semibold">
+                  Confirmar cita
+                </span>
+              </button>
+
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => handleStatusChange("COMPLETED")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-50"
+                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-200 p-3 text-center text-neutral-700 transition hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
-                <CheckCircle2 size={17} />
-                Completar
+                <CheckCircle2 size={27} />
+                <span className="text-sm font-semibold">
+                  Completar
+                </span>
               </button>
 
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => handleStatusChange("DECLINED")}
-                className="flex items-center justify-center gap-2 rounded-xl border border-neutral-200 px-3 py-3 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-50"
+                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-neutral-200 p-3 text-center text-neutral-700 transition hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
-                <Ban size={17} />
-                No desea servicio
+                <Ban size={27} />
+                <span className="text-sm font-semibold">
+                  No desea servicio
+                </span>
               </button>
 
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => handleStatusChange("CANCELLED")}
-                className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-red-200 px-3 py-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+                className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 p-3 text-center text-red-600 transition hover:bg-red-50 active:scale-[0.98] disabled:opacity-50 dark:border-red-900 dark:hover:bg-red-950/40"
               >
-                <CircleX size={17} />
-                Cancelar cita
+                <CircleX size={27} />
+                <span className="text-sm font-semibold">
+                  Cancelar cita
+                </span>
               </button>
             </div>
           )}
@@ -188,6 +240,7 @@ export default function AppointmentDetailsModal({
 
         {/* Información */}
         <div className="space-y-5">
+          {/* Clienta y adelantos */}
           <div>
             <p className="text-xs font-medium text-neutral-400">
               CLIENTA
@@ -196,8 +249,39 @@ export default function AppointmentDetailsModal({
             <p className="mt-1 font-semibold text-neutral-900">
               {appointment.clientName}
             </p>
+
+            {/* Saldo de adelantos */}
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+              <div className="flex items-center gap-2">
+                <WalletCards
+                  size={15}
+                  className="text-neutral-500"
+                />
+
+                <span className="text-xs text-neutral-600">
+                  Saldo de adelantos
+                </span>
+              </div>
+
+              {currentAdvance ? (
+                currentAdvance.error ? (
+                  <span className="text-xs text-red-500">
+                    No disponible
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-neutral-800">
+                    S/ {currentAdvance.balance.toFixed(2)}
+                  </span>
+                )
+              ) : (
+                <span className="text-xs text-neutral-400">
+                  Consultando...
+                </span>
+              )}
+            </div>
           </div>
 
+          {/* Fecha y hora */}
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-neutral-100">
               <Clock3 size={18} className="text-neutral-600" />
@@ -216,6 +300,7 @@ export default function AppointmentDetailsModal({
             </div>
           </div>
 
+          {/* Servicios */}
           <div>
             <p className="text-xs font-medium text-neutral-400">
               SERVICIOS
@@ -233,6 +318,7 @@ export default function AppointmentDetailsModal({
             </div>
           </div>
 
+          {/* Estado */}
           <div>
             <p className="text-xs font-medium text-neutral-400">
               ESTADO ACTUAL
