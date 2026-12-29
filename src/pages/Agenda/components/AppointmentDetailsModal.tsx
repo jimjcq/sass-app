@@ -11,8 +11,12 @@ import {
   Loader2,
   WalletCards,
   ReceiptText,
+  CalendarDays,
+  UserRound,
+  Sparkles,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+
 import type {
   AgendaAppointment,
   AppointmentStatus,
@@ -58,12 +62,15 @@ const statusLabels: Record<AppointmentStatus, string> = {
 };
 
 const statusStyles: Record<AppointmentStatus, string> = {
-  SCHEDULED: "bg-blue-50 text-blue-700",
-  CONFIRMED: "bg-emerald-50 text-emerald-700",
-  COMPLETED: "bg-neutral-100 text-neutral-700",
-  CANCELLED: "bg-red-50 text-red-700",
-  DECLINED: "bg-amber-50 text-amber-700",
+  SCHEDULED: "bg-blue-50 text-blue-700 ring-blue-200",
+  CONFIRMED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  COMPLETED: "bg-neutral-100 text-neutral-700 ring-neutral-200",
+  CANCELLED: "bg-red-50 text-red-700 ring-red-200",
+  DECLINED: "bg-amber-50 text-amber-700 ring-amber-200",
 };
+
+const actionBase =
+  "flex min-h-[68px] items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function AppointmentDetailsModal({
   appointment,
@@ -74,9 +81,11 @@ export default function AppointmentDetailsModal({
   const [error, setError] = useState("");
   const [advanceInfo, setAdvanceInfo] =
     useState<AdvanceInfo | null>(null);
-const navigate = useNavigate();
+
   const [showClientDataModal, setShowClientDataModal] =
     useState(false);
+
+  const navigate = useNavigate();
 
   const scheduledDate = new Date(appointment.scheduledAt);
 
@@ -86,7 +95,7 @@ const navigate = useNavigate();
     "DECLINED",
   ].includes(appointment.status);
 
-  // Consultar saldo de adelantos de la clienta
+  // Consultar saldo de adelantos de la clienta.
   useEffect(() => {
     let cancelled = false;
 
@@ -119,7 +128,7 @@ const navigate = useNavigate();
       ? advanceInfo
       : null;
 
-  // Actualizar estado de la cita
+  // Actualizar estado de la cita.
   const handleStatusChange = async (
     status: AppointmentStatus
   ) => {
@@ -141,52 +150,159 @@ const navigate = useNavigate();
     }
   };
 
-  const actionBase =
-    "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
-
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-950/55 p-3 backdrop-blur-[3px] sm:p-5"
         onClick={onClose}
       >
         <div
-          className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-3xl"
           onClick={(event) => event.stopPropagation()}
         >
-          {/* Header */}
-          <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-3 sm:px-5">
-            <div className="min-w-0">
-              <h3 className="text-base font-semibold text-neutral-900">
-                Gestionar cita
-              </h3>
+          {/* Cabecera */}
+          <div className="relative shrink-0 border-b border-neutral-100 px-5 pb-4 pt-5 sm:px-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-700">
+                  <UserRound size={21} />
+                </div>
 
-              <p className="mt-0.5 text-xs text-neutral-500">
-                Información y acciones de la reserva
-              </p>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+                    Gestionar cita
+                  </p>
+
+                  <h2 className="mt-1 whitespace-normal break-words text-lg font-bold leading-6 text-neutral-900">
+                    {appointment.clientName}
+                  </h2>
+
+                  <span
+                    className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${
+                      statusStyles[appointment.status]
+                    }`}
+                  >
+                    <span className="size-1.5 rounded-full bg-current" />
+                    {statusLabels[appointment.status]}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="shrink-0 rounded-xl p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-50"
+                aria-label="Cerrar detalle"
+              >
+                <X size={20} />
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="ml-3 rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-100 disabled:opacity-50"
-              aria-label="Cerrar detalle"
-            >
-              <X size={20} />
-            </button>
           </div>
 
           {/* Contenido */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            {/* Fecha y hora */}
+            <section className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+                <CalendarDays size={21} />
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-500">
+                  Fecha de la cita
+                </p>
+
+                <p className="mt-1 text-sm font-semibold capitalize text-neutral-900">
+                  {dateFormatter.format(scheduledDate)}
+                </p>
+
+                <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-neutral-500">
+                  <Clock3 size={13} />
+                  {timeFormatter.format(scheduledDate)}
+                </p>
+              </div>
+            </section>
+
+            {/* Servicios */}
+            <section>
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                  Servicios reservados
+                </h3>
+
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
+                  {appointment.services.length}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {appointment.services.map((service, index) => (
+                  <span
+                    key={`${service}-${index}`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700"
+                  >
+                    <Sparkles size={13} className="text-neutral-400" />
+                    {service}
+                  </span>
+                ))}
+
+                {appointment.services.length === 0 && (
+                  <p className="text-xs text-neutral-400">
+                    No hay servicios registrados.
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {/* Adelantos */}
+            <section className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-neutral-600 shadow-sm">
+                  <WalletCards size={19} />
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold text-neutral-800">
+                    Saldo de adelantos
+                  </p>
+
+                  <p className="mt-0.5 text-[11px] text-neutral-400">
+                    Disponible para esta clienta
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0 text-right">
+                {currentAdvance ? (
+                  currentAdvance.error ? (
+                    <span className="text-xs font-medium text-red-500">
+                      No disponible
+                    </span>
+                  ) : (
+                    <p className="text-lg font-bold tabular-nums text-neutral-900">
+                      S/ {currentAdvance.balance.toFixed(2)}
+                    </p>
+                  )
+                ) : (
+                  <Loader2
+                    size={17}
+                    className="animate-spin text-neutral-400"
+                  />
+                )}
+              </div>
+            </section>
+
             {/* Acciones */}
             {!isFinalStatus && (
               <section>
-                <p className="mb-2.5 text-[11px] font-semibold tracking-wider text-neutral-400">
-                  ACCIONES
-                </p>
+                <div className="mb-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                    Acciones de la cita
+                  </h3>
+                </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={
@@ -196,14 +312,12 @@ const navigate = useNavigate();
                     onClick={() =>
                       handleStatusChange("CONFIRMED")
                     }
-                    className={`${actionBase} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}
+                    className={`${actionBase} border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100`}
                   >
-                    <CalendarCheck size={23} />
+                    <CalendarCheck size={19} />
 
-                    <span className="text-sm font-semibold">
-                      {appointment.status === "CONFIRMED"
-                        ? "Cita confirmada"
-                        : "Confirmar cita"}
+                    <span className="text-xs font-semibold">
+                      Confirmar cita
                     </span>
                   </button>
 
@@ -213,11 +327,11 @@ const navigate = useNavigate();
                     onClick={() =>
                       handleStatusChange("COMPLETED")
                     }
-                    className={`${actionBase} border-neutral-200 text-neutral-700 hover:bg-neutral-50`}
+                    className={`${actionBase} border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50`}
                   >
-                    <CheckCircle2 size={23} />
+                    <CheckCircle2 size={19} />
 
-                    <span className="text-sm font-semibold">
+                    <span className="text-xs font-semibold">
                       Completar
                     </span>
                   </button>
@@ -228,11 +342,11 @@ const navigate = useNavigate();
                     onClick={() =>
                       handleStatusChange("DECLINED")
                     }
-                    className={`${actionBase} border-neutral-200 text-neutral-700 hover:bg-neutral-50`}
+                    className={`${actionBase} border-amber-200 bg-amber-50/60 text-amber-700 hover:bg-amber-50`}
                   >
-                    <Ban size={23} />
+                    <Ban size={19} />
 
-                    <span className="text-sm font-semibold">
+                    <span className="text-xs font-semibold">
                       No desea servicio
                     </span>
                   </button>
@@ -243,11 +357,11 @@ const navigate = useNavigate();
                     onClick={() =>
                       handleStatusChange("CANCELLED")
                     }
-                    className={`${actionBase} border-red-200 text-red-600 hover:bg-red-50`}
+                    className={`${actionBase} border-red-200 bg-red-50/60 text-red-600 hover:bg-red-50`}
                   >
-                    <CircleX size={23} />
+                    <CircleX size={19} />
 
-                    <span className="text-sm font-semibold">
+                    <span className="text-xs font-semibold">
                       Cancelar cita
                     </span>
                   </button>
@@ -257,135 +371,31 @@ const navigate = useNavigate();
 
             {/* Estado de guardado */}
             {saving && (
-              <div className="mt-3 flex items-center justify-center gap-2 text-xs text-neutral-500">
-                <Loader2
-                  size={15}
-                  className="animate-spin"
-                />
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-neutral-50 py-3 text-xs font-medium text-neutral-500">
+                <Loader2 size={15} className="animate-spin" />
                 Actualizando cita...
               </div>
             )}
 
             {/* Error */}
             {error && (
-              <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium text-red-600">
                 {error}
               </p>
             )}
+          </div>
 
-            {/* Generar boleta */}
+          {/* Pie de acciones */}
+          <div className="shrink-0 border-t border-neutral-100 bg-white p-4 sm:px-6">
             <button
               type="button"
               onClick={() => setShowClientDataModal(true)}
               disabled={saving}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-50"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] disabled:opacity-50"
             >
               <ReceiptText size={18} />
               Generar boleta
             </button>
-
-            <div className="my-4 border-t border-neutral-100" />
-
-            {/* Información */}
-            <div className="space-y-4">
-              {/* Clienta */}
-              <section>
-                <p className="text-[11px] font-semibold tracking-wider text-neutral-400">
-                  CLIENTA
-                </p>
-
-                <p className="mt-1 text-lg font-semibold text-neutral-900">
-                  {appointment.clientName}
-                </p>
-
-                {/* Saldo de adelantos */}
-                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <WalletCards
-                      size={16}
-                      className="shrink-0 text-neutral-500"
-                    />
-
-                    <span className="text-xs text-neutral-600">
-                      Saldo de adelantos
-                    </span>
-                  </div>
-
-                  {currentAdvance ? (
-                    currentAdvance.error ? (
-                      <span className="text-xs text-red-500">
-                        No disponible
-                      </span>
-                    ) : (
-                      <span className="text-sm font-semibold text-neutral-800">
-                        S/ {currentAdvance.balance.toFixed(2)}
-                      </span>
-                    )
-                  ) : (
-                    <span className="text-xs text-neutral-400">
-                      Consultando...
-                    </span>
-                  )}
-                </div>
-              </section>
-
-              {/* Fecha y hora */}
-              <section className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100">
-                  <Clock3
-                    size={19}
-                    className="text-neutral-600"
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-xs text-neutral-400">
-                    Fecha y hora
-                  </p>
-
-                  <p className="mt-0.5 text-sm font-semibold leading-5 text-neutral-900">
-                    {dateFormatter.format(scheduledDate)}
-                    {" · "}
-                    {timeFormatter.format(scheduledDate)}
-                  </p>
-                </div>
-              </section>
-
-              {/* Servicios */}
-              <section>
-                <p className="text-[11px] font-semibold tracking-wider text-neutral-400">
-                  SERVICIOS
-                </p>
-
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {appointment.services.map(
-                    (service, index) => (
-                      <span
-                        key={`${service}-${index}`}
-                        className="rounded-lg bg-neutral-100 px-3 py-2 text-sm text-neutral-700"
-                      >
-                        {service}
-                      </span>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* Estado */}
-              <section>
-                <p className="text-[11px] font-semibold tracking-wider text-neutral-400">
-                  ESTADO ACTUAL
-                </p>
-
-                <span
-                  className={`mt-2 inline-flex rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                    statusStyles[appointment.status]
-                  }`}
-                >
-                  {statusLabels[appointment.status]}
-                </span>
-              </section>
-            </div>
           </div>
         </div>
       </div>
@@ -398,16 +408,16 @@ const navigate = useNavigate();
           clientDni={appointment.clientDni}
           clientPhone={appointment.clientPhone}
           onClose={() => setShowClientDataModal(false)}
-onContinue={() => {
-  navigate("/ventas/nueva", {
-    state: {
-      clientId: appointment.clientId,
-      serviceIds: appointment.serviceItems.map(
-        (service) => service.id
-      ),
-    },
-  });
-}}
+          onContinue={() => {
+            navigate("/ventas/nueva", {
+              state: {
+                clientId: appointment.clientId,
+                serviceIds: appointment.serviceItems.map(
+                  (service) => service.id
+                ),
+              },
+            });
+          }}
         />
       )}
     </>
