@@ -9,11 +9,13 @@ import { dashboardTimeFormatter } from "../utils/dashboard.utils";
 interface Props {
   appointments: DashboardAppointment[];
   loading: boolean;
+  onSelectAppointment: (appointment: DashboardAppointment) => void;
 }
 
 export default function UpcomingAppointments({
   appointments,
   loading,
+  onSelectAppointment,
 }: Props) {
   const navigate = useNavigate();
 
@@ -63,9 +65,11 @@ export default function UpcomingAppointments({
         ) : (
           <div className="w-full min-w-0 divide-y divide-neutral-100">
             {appointments.map((appointment) => (
-              <div
+              <button
                 key={appointment.id}
-                className="flex w-full min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-4"
+                type="button"
+                onClick={() => onSelectAppointment(appointment)}
+                className="flex w-full min-w-0 items-center gap-2 p-3 text-left transition hover:bg-neutral-50 active:bg-neutral-100 sm:gap-3 sm:p-4"
               >
                 {/* Hora */}
                 <div className="flex w-[58px] shrink-0 items-center justify-center rounded-lg bg-neutral-100 px-1.5 py-2">
@@ -93,7 +97,12 @@ export default function UpcomingAppointments({
                 <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-1 text-[9px] font-semibold text-blue-700 sm:px-2 sm:text-[10px]">
                   Programada
                 </span>
-              </div>
+
+                <ArrowRight
+                  size={15}
+                  className="shrink-0 text-neutral-400"
+                />
+              </button>
             ))}
           </div>
         )}
