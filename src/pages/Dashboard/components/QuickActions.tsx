@@ -42,12 +42,12 @@ export default function QuickActions({
   ];
 
   return (
-    <section>
-      <h2 className="mb-3 font-semibold text-neutral-900">
+    <section className="min-w-0">
+      <h2 className="mb-3 text-sm font-semibold text-neutral-900 sm:text-base">
         Acciones rápidas
       </h2>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {actions.map((action) => {
           const Icon = action.icon;
 
@@ -55,35 +55,48 @@ export default function QuickActions({
             <motion.button
               key={action.label}
               type="button"
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: 0.98 }}
               onClick={action.onClick}
-              className={`flex min-h-24 items-center gap-3 rounded-2xl border p-3 text-left transition-all sm:p-4 ${
-                action.featured
-                  ? "border-neutral-900 bg-neutral-900 text-white shadow-md hover:bg-neutral-800"
-                  : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-300"
-              }`}
+              className={`
+                flex min-h-[88px] min-w-0 items-center gap-2.5
+                rounded-xl border p-3 text-left
+                transition-colors duration-150
+                sm:min-h-[100px] sm:gap-3 sm:rounded-2xl sm:p-4
+                ${
+                  action.featured
+                    ? "border-neutral-900 bg-neutral-900 text-white shadow-sm hover:bg-neutral-800"
+                    : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-300 hover:bg-neutral-50"
+                }
+              `}
             >
               <div
-                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
-                  action.featured
-                    ? "bg-white/15 text-white"
-                    : "bg-neutral-100 text-neutral-700"
-                }`}
+                className={`
+                  flex size-9 shrink-0 items-center justify-center
+                  rounded-xl sm:size-10
+                  ${
+                    action.featured
+                      ? "bg-white/15 text-white"
+                      : "bg-neutral-100 text-neutral-700"
+                  }
+                `}
               >
-                <Icon size={19} strokeWidth={2.3} />
+                <Icon size={18} strokeWidth={2.2} />
               </div>
 
-              <div className="min-w-0">
-                <p className="text-sm font-bold">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold sm:text-sm">
                   {action.label}
                 </p>
 
                 <p
-                  className={`mt-1 text-xs ${
-                    action.featured
-                      ? "text-neutral-300"
-                      : "text-neutral-500"
-                  }`}
+                  className={`
+                    mt-1 text-[10px] leading-snug sm:text-xs
+                    ${
+                      action.featured
+                        ? "text-neutral-300"
+                        : "text-neutral-500"
+                    }
+                  `}
                 >
                   {action.description}
                 </p>

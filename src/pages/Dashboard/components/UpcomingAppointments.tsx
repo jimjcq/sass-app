@@ -2,6 +2,7 @@
 
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays } from "lucide-react";
+
 import type { DashboardAppointment } from "../../../services/dashboard.service";
 import { dashboardTimeFormatter } from "../utils/dashboard.utils";
 
@@ -17,74 +18,84 @@ export default function UpcomingAppointments({
   const navigate = useNavigate();
 
   return (
-    <section>
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <h2 className="font-semibold text-neutral-900">
+    <section className="min-w-0">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-neutral-900 sm:text-base">
             Próximas citas
           </h2>
+
           <p className="mt-1 text-xs text-neutral-500">
             Las siguientes atenciones de hoy
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => navigate("/agenda")}
-          className="flex items-center gap-1 text-xs font-semibold text-neutral-600"
+          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-neutral-600 transition hover:text-neutral-900"
         >
-          Ver agenda <ArrowRight size={14} />
+          Ver agenda
+          <ArrowRight size={14} />
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white sm:rounded-2xl">
         {loading ? (
-          <p className="p-8 text-center text-sm text-neutral-400">
+          <p className="p-6 text-center text-sm text-neutral-400">
             Cargando citas...
           </p>
         ) : appointments.length === 0 ? (
-          <div className="p-8 text-center">
+          <div className="p-7 text-center">
             <CalendarDays
-              size={26}
+              size={24}
               className="mx-auto mb-2 text-neutral-300"
             />
+
             <p className="text-sm font-medium text-neutral-700">
               No tienes próximas citas
             </p>
+
             <p className="mt-1 text-xs text-neutral-400">
               Las nuevas reservas aparecerán aquí.
             </p>
           </div>
         ) : (
-          appointments.map((appointment) => (
-            <div
-              key={appointment.id}
-              className="flex items-start gap-3 border-b border-neutral-100 p-4 last:border-0"
-            >
-              <div className="min-w-14 rounded-xl bg-neutral-100 px-2 py-2 text-center">
-                <p className="text-sm font-semibold text-neutral-900">
-                  {dashboardTimeFormatter.format(
-                    new Date(appointment.scheduledAt)
-                  )}
-                </p>
+          <div className="divide-y divide-neutral-100">
+            {appointments.map((appointment) => (
+              <div
+                key={appointment.id}
+                className="flex min-w-0 items-center gap-2.5 p-3 sm:gap-3 sm:p-4"
+              >
+                {/* Hora */}
+                <div className="flex min-w-[58px] shrink-0 items-center justify-center rounded-lg bg-neutral-100 px-2 py-2">
+                  <p className="text-xs font-semibold tabular-nums text-neutral-800 sm:text-sm">
+                    {dashboardTimeFormatter.format(
+                      new Date(appointment.scheduledAt)
+                    )}
+                  </p>
+                </div>
+
+                {/* Información */}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-neutral-900 sm:text-sm">
+                    {appointment.client.name}
+                  </p>
+
+                  <p className="mt-1 truncate text-[11px] text-neutral-500 sm:text-xs">
+                    {appointment.services
+                      .map((item) => item.service.name)
+                      .join(", ")}
+                  </p>
+                </div>
+
+                {/* Estado */}
+                <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-700 sm:text-[10px]">
+                  Programada
+                </span>
               </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-neutral-900">
-                  {appointment.client.name}
-                </p>
-
-                <p className="mt-1 text-xs text-neutral-500">
-                  {appointment.services
-                    .map((item) => item.service.name)
-                    .join(", ")}
-                </p>
-              </div>
-
-              <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium text-blue-700">
-                Programada
-              </span>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </section>
