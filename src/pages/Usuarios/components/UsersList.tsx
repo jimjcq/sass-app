@@ -10,6 +10,7 @@ interface Props {
   loading: boolean;
   loadingMore: boolean;
   hasMore: boolean;
+  search: string;
   error: string | null;
   onChangePassword: (user: AppUser) => void;
   onLoadMore: () => void;
@@ -20,6 +21,7 @@ export default function UsersList({
   loading,
   loadingMore,
   hasMore,
+  search,
   error,
   onChangePassword,
   onLoadMore,
@@ -27,7 +29,10 @@ export default function UsersList({
   if (loading) {
     return (
       <div className="flex justify-center rounded-xl border border-neutral-200 bg-white p-12">
-        <LoaderCircle className="animate-spin text-neutral-400" size={25} />
+        <LoaderCircle
+          className="animate-spin text-neutral-400"
+          size={25}
+        />
       </div>
     );
   }
@@ -48,11 +53,15 @@ export default function UsersList({
         </div>
 
         <h3 className="mt-4 font-semibold text-neutral-900">
-          No se encontraron usuarios
+          {search
+            ? "No encontramos resultados"
+            : "Tu equipo está vacío"}
         </h3>
 
         <p className="mt-1 text-sm text-neutral-500">
-          No hay trabajadores que coincidan con tu búsqueda.
+          {search
+            ? "Prueba con otro nombre, DNI o teléfono."
+            : "Registra tu primer trabajador para comenzar."}
         </p>
       </div>
     );
@@ -79,7 +88,10 @@ export default function UsersList({
             className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
           >
             {loadingMore ? (
-              <LoaderCircle size={16} className="animate-spin" />
+              <LoaderCircle
+                size={16}
+                className="animate-spin"
+              />
             ) : (
               <ChevronDown size={16} />
             )}
@@ -88,6 +100,13 @@ export default function UsersList({
           </button>
         </div>
       )}
+
+      {!hasMore && users.length > 0 && (
+        <p className="py-3 text-center text-xs text-neutral-400">
+          No hay más usuarios.
+        </p>
+      )}
     </div>
   );
 }
+

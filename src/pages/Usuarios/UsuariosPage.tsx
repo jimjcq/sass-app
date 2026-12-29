@@ -205,17 +205,16 @@ export default function UsuariosPage() {
             value={search}
             onChange={handleSearch}
           />
-
-          <UsersList
-            users={users}
-            loading={loading}
-            loadingMore={loadingMore}
-            hasMore={hasMore}
-            search={search}
-            error={listError}
-            observerRef={observerRef}
-            onChangePassword={setSelectedPasswordUser}
-          />
+<UsersList
+  users={users}
+  loading={loading}
+  loadingMore={loadingMore}
+  hasMore={hasMore}
+  search={search}
+  error={listError}
+  onChangePassword={setSelectedPasswordUser}
+  onLoadMore={loadMore}
+/>
         </div>
 
         {showForm && (
