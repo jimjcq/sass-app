@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Search, LoaderCircle } from "lucide-react";
+import { Search, LoaderCircle, ChevronDown } from "lucide-react";
 
 import type { Client, ClientFormData } from "../../../services/clients.service";
 
@@ -56,6 +56,7 @@ export default function ClientFormModal({
   const [searchingDni, setSearchingDni] = useState(false);
   const [reniecMessage, setReniecMessage] = useState("");
   const [reniecError, setReniecError] = useState(false);
+  const [showWhatsAppIds, setShowWhatsAppIds] = useState(false);
 
   if (!open) return null;
 
@@ -68,6 +69,8 @@ export default function ClientFormModal({
 
   const username = form.username ?? "";
   const dni = String(form.dni ?? "");
+  const waId = form.waId ?? "";
+  const bsuid = form.bsuid ?? "";
 
   async function handleDniLookup() {
     if (!/^\d{8}$/.test(dni) || searchingDni || saving) return;
@@ -303,6 +306,74 @@ export default function ClientFormModal({
               Opcional. Ingresa el nombre de usuario sin el símbolo @.
             </span>
           </label>
+
+          {/* Identificadores de WhatsApp - Desplegable */}
+          <div className="overflow-hidden rounded-xl border border-neutral-200">
+            <button
+              type="button"
+              onClick={() => setShowWhatsAppIds((prev) => !prev)}
+              aria-expanded={showWhatsAppIds}
+              className="
+                flex w-full items-center justify-between gap-3
+                px-4 py-3.5 text-left
+                transition-colors hover:bg-neutral-50
+              "
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-neutral-800">
+                    Identificadores de WhatsApp
+                  </span>
+
+                  {(waId || bsuid) && (
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  )}
+                </div>
+
+                <p className="mt-0.5 text-xs font-normal text-neutral-400">
+                  WhatsApp ID y BSUID
+                </p>
+              </div>
+
+              <ChevronDown
+                size={18}
+                className={`shrink-0 text-neutral-500 transition-transform duration-200 ${
+                  showWhatsAppIds ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {showWhatsAppIds && (
+              <div className="space-y-4 border-t border-neutral-100 bg-neutral-50/50 p-4">
+                <label className={labelClass}>
+                  WhatsApp ID
+
+                  <input
+                    value={waId}
+                    onChange={(e) => update("waId", e.target.value)}
+                    placeholder="WhatsApp ID"
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className={labelClass}>
+                  BSUID
+
+                  <input
+                    value={bsuid}
+                    onChange={(e) => update("bsuid", e.target.value)}
+                    placeholder="BSUID"
+                    className={inputClass}
+                  />
+                </label>
+
+                <p className="text-xs font-normal text-neutral-400">
+                  Estos identificadores se pueden completar automáticamente
+                  mediante la sincronización con WhatsApp.
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* Cumpleaños */}
           <div className="min-w-0">
