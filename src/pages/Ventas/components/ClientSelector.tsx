@@ -60,9 +60,9 @@ export default function ClientSelector({
             </div>
 
             <div className="min-w-0 space-y-0.5">
-              <p className="truncate text-sm font-semibold text-neutral-900">
-                {selectedClient.name}
-              </p>
+<p className="whitespace-normal break-words text-sm font-semibold text-neutral-900">
+  {selectedClient.name}
+</p>
 
               <p className="text-xs text-neutral-500">
                 {selectedClient.phone ||
