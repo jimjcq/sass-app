@@ -1,17 +1,6 @@
 
 
-import { useEffect, useRef, useState } from "react";
-import {
-  Plus,
-  Users,
-  Search,
-  X,
-  Loader2,
-  UserPlus,
-  Phone,
-  Mail,
-  CreditCard,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getUsers,
@@ -19,143 +8,164 @@ import {
   type AppUser,
 } from "../../services/users.service";
 
+import UsersHeader from "./components/UsersHeader";
+import UsersSearch from "./components/UsersSearch";
+import UsersList from "./components/UsersList";
+import CreateUserModal, {
+  type CreateUserForm,
+} from "./components/CreateUserModal";
+import ChangeUserPasswordModal from "./components/ChangeUserPasswordModal";
+
+const INITIAL_FORM: CreateUserForm = {
+  name: "",
+  email: "",
+  dni: "",
+  phone: "",
+  password: "",
+};
+
 export default function UsuariosPage() {
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState<AppUser[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
 
+  const [listError, setListError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [form, setForm] = useState<CreateUserForm>(INITIAL_FORM);
 
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    dni: "",
-    phone: "",
-    password: "",
-  });
+  const [selectedPasswordUser, setSelectedPasswordUser] =
+    useState<AppUser | null>(null);
 
   const observerRef = useRef<HTMLDivElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestRef = useRef(0);
 
-  const loadUsers = async (term = "", nextCursor?: string, append = false) => {
-    const requestId = ++requestRef.current;
+  // Cargar usuarios.
+  const loadUsers = useCallback(
+    async (term = "", nextCursor?: string, append = false) => {
+      const requestId = ++requestRef.current;
 
-    if (append) setLoadingMore(true);
-    else setLoading(true);
-
-    try {
-      const result = await getUsers({
-        search: term,
-        limit: 20,
-        cursor: nextCursor,
-      });
-
-      if (requestId !== requestRef.current) return;
-
-      setUsers((previous) =>
-        append ? [...previous, ...result.users] : result.users
-      );
-      setCursor(result.nextCursor);
-      setHasMore(result.hasMore);
-    } catch (err) {
-      if (requestId === requestRef.current) {
-        setError(err instanceof Error ? err.message : "Error al cargar usuarios.");
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+        setListError("");
       }
-    } finally {
-      if (requestId === requestRef.current) {
-        setLoading(false);
-        setLoadingMore(false);
+
+      try {
+        const result = await getUsers({
+          search: term,
+          limit: 20,
+          cursor: nextCursor,
+        });
+
+        // Ignorar respuestas de peticiones anteriores.
+        if (requestId !== requestRef.current) return;
+
+        setUsers((previous) =>
+          append ? [...previous, ...result.users] : result.users
+        );
+
+        setCursor(result.nextCursor);
+        setHasMore(result.hasMore);
+      } catch (err) {
+        if (requestId === requestRef.current) {
+          setListError(
+            err instanceof Error
+              ? err.message
+              : "Error al cargar usuarios."
+          );
+        }
+      } finally {
+        if (requestId === requestRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
-    }
-  };
+    },
+    []
+  );
 
+  // Carga inicial.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadUsers();
+    }, 0);
 
+    return () => {
+      clearTimeout(timer);
 
-useEffect(() => {
-  let active = true;
+      requestRef.current++;
 
-  const initialLoad = async () => {
-    try {
-      const result = await getUsers({ limit: 20 });
-
-      if (!active) return;
-
-      setUsers(result.users);
-      setCursor(result.nextCursor);
-      setHasMore(result.hasMore);
-    } catch (err) {
-      if (!active) return;
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Error al cargar usuarios."
-      );
-    } finally {
-      if (active) {
-        setLoading(false);
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
       }
-    }
-  };
+    };
+  }, [loadUsers]);
 
-  void initialLoad();
-
-  return () => {
-    active = false;
-    requestRef.current++;
+  // Búsqueda con debounce.
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    setListError("");
 
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
-  };
-}, []);
-
-
-  const handleSearch = (value: string) => {
-    setSearch(value);
-
-    if (debounceRef.current) clearTimeout(debounceRef.current);
 
     debounceRef.current = setTimeout(() => {
       setCursor(null);
       setHasMore(false);
-      loadUsers(value);
+      void loadUsers(value);
     }, 300);
   };
 
-  const loadMore = () => {
+  // Cargar siguiente página.
+  const loadMore = useCallback(() => {
     if (!loading && !loadingMore && hasMore && cursor) {
-      loadUsers(search, cursor, true);
+      void loadUsers(search, cursor, true);
     }
-  };
+  }, [loading, loadingMore, hasMore, cursor, search, loadUsers]);
 
+  // Scroll infinito.
   useEffect(() => {
     const element = observerRef.current;
-    if (!element || !hasMore) return;
+
+    if (!element || !hasMore || loading) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) loadMore();
+        if (entries[0]?.isIntersecting) {
+          loadMore();
+        }
       },
       { rootMargin: "150px" }
     );
 
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [hasMore, cursor, loading, loadingMore, search]);
 
-  const handleCreate = async (e: React.FormEvent) => {
+    return () => observer.disconnect();
+  }, [hasMore, cursor, loading, loadingMore, loadMore]);
+
+  // Abrir formulario.
+  const openCreateModal = () => {
+    setFormError("");
+    setForm(INITIAL_FORM);
+    setShowForm(true);
+  };
+
+  // Crear usuario.
+  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
+    setFormError("");
 
     if (form.password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+      setFormError("La contraseña debe tener al menos 8 caracteres.");
       return;
     }
 
@@ -171,16 +181,15 @@ useEffect(() => {
       });
 
       setUsers((previous) => [newUser, ...previous]);
-      setForm({
-        name: "",
-        email: "",
-        dni: "",
-        phone: "",
-        password: "",
-      });
+
+      setForm(INITIAL_FORM);
       setShowForm(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo crear el usuario.");
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo crear el usuario."
+      );
     } finally {
       setSaving(false);
     }
@@ -189,232 +198,47 @@ useEffect(() => {
   return (
     <div className="min-h-screen p-5 md:p-8">
       <div className="mx-auto max-w-7xl">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-950">
-              Usuarios
-            </h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              Administra los trabajadores de tu empresa.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setError("");
-              setShowForm(true);
-            }}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 text-sm font-medium text-white hover:bg-neutral-800"
-          >
-            <Plus size={18} />
-            Nuevo usuario
-          </button>
-        </div>
+        <UsersHeader onCreate={openCreateModal} />
 
         <div className="mt-8 rounded-2xl border border-neutral-200 bg-white p-4">
-          <div className="relative max-w-sm">
-            <Search
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-            />
-            <input
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-              placeholder="Buscar por nombre, DNI o teléfono..."
-              className="h-11 w-full rounded-xl border border-neutral-200 pl-10 pr-4 text-sm outline-none focus:border-neutral-400"
-            />
-          </div>
+          <UsersSearch
+            value={search}
+            onChange={handleSearch}
+          />
 
-          {loading ? (
-            <div className="flex min-h-64 items-center justify-center">
-              <Loader2 className="animate-spin text-neutral-400" />
-            </div>
-          ) : users.length === 0 ? (
-            <div className="flex min-h-64 flex-col items-center justify-center text-center">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-neutral-100">
-                <Users size={22} className="text-neutral-500" />
-              </div>
-              <p className="mt-4 text-sm font-medium text-neutral-900">
-                {search ? "No encontramos resultados" : "Tu equipo está vacío"}
-              </p>
-              <p className="mt-1 max-w-xs text-sm text-neutral-500">
-                {search
-                  ? "Prueba con otro nombre, DNI o teléfono."
-                  : "Registra tu primer trabajador para comenzar."}
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5 divide-y divide-neutral-100">
-              {users.map((user) => (
-                <div
-                  key={user.id}
-                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="font-medium text-neutral-900">{user.name}</p>
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
-                      <span>{user.email}</span>
-                      {user.dni && <span>DNI: {user.dni}</span>}
-                      {user.phone && <span>{user.phone}</span>}
-                    </div>
-                  </div>
-
-                  <span
-                    className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
-                      user.status === "ACTIVE"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-neutral-100 text-neutral-500"
-                    }`}
-                  >
-                    {user.status === "ACTIVE" ? "Activo" : "Inactivo"}
-                  </span>
-                </div>
-              ))}
-
-              <div ref={observerRef} className="flex justify-center py-5">
-                {loadingMore && (
-                  <Loader2 size={20} className="animate-spin text-neutral-400" />
-                )}
-                {!hasMore && users.length > 0 && (
-                  <span className="text-xs text-neutral-400">
-                    No hay más usuarios.
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
+          <UsersList
+            users={users}
+            loading={loading}
+            loadingMore={loadingMore}
+            hasMore={hasMore}
+            search={search}
+            error={listError}
+            observerRef={observerRef}
+            onChangePassword={setSelectedPasswordUser}
+          />
         </div>
 
         {showForm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-neutral-100 p-5">
-                <div>
-                  <h2 className="text-lg font-semibold text-neutral-950">
-                    Nuevo usuario
-                  </h2>
-                  <p className="mt-1 text-sm text-neutral-500">
-                    Registra un trabajador en tu empresa.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
-                >
-                  <X size={20} />
-                </button>
-              </div>
+          <CreateUserModal
+            form={form}
+            saving={saving}
+            error={formError}
+            onChange={setForm}
+            onClose={() => {
+              if (!saving) {
+                setShowForm(false);
+              }
+            }}
+            onSubmit={handleCreate}
+          />
+        )}
 
-              <form onSubmit={handleCreate} className="space-y-4 p-5">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-neutral-700">
-                    Nombre completo
-                  </label>
-                  <div className="relative">
-                    <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={17} />
-                    <input
-                      required
-                      minLength={2}
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="Nombre del trabajador"
-                      className="h-11 w-full rounded-xl border border-neutral-200 pl-10 pr-3 text-sm outline-none focus:border-neutral-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-neutral-700">
-                      DNI
-                    </label>
-                    <div className="relative">
-                      <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={17} />
-                      <input
-                        value={form.dni}
-                        onChange={(e) => setForm({ ...form, dni: e.target.value })}
-                        placeholder="DNI"
-                        className="h-11 w-full rounded-xl border border-neutral-200 pl-10 pr-3 text-sm outline-none focus:border-neutral-400"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-neutral-700">
-                      Teléfono
-                    </label>
-                    <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={17} />
-                      <input
-                        value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        placeholder="Teléfono"
-                        className="h-11 w-full rounded-xl border border-neutral-200 pl-10 pr-3 text-sm outline-none focus:border-neutral-400"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-neutral-700">
-                    Correo electrónico
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={17} />
-                    <input
-                      required
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="correo@empresa.com"
-                      className="h-11 w-full rounded-xl border border-neutral-200 pl-10 pr-3 text-sm outline-none focus:border-neutral-400"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-neutral-700">
-                    Contraseña inicial
-                  </label>
-                  <input
-                    required
-                    type="password"
-                    minLength={8}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="Mínimo 8 caracteres"
-                    className="h-11 w-full rounded-xl border border-neutral-200 px-3 text-sm outline-none focus:border-neutral-400"
-                  />
-                </div>
-
-                {error && (
-                  <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
-                    {error}
-                  </p>
-                )}
-
-                <div className="flex justify-end gap-3 border-t border-neutral-100 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="h-11 rounded-xl border border-neutral-200 px-4 text-sm font-medium text-neutral-700"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-950 px-5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60"
-                  >
-                    {saving && <Loader2 size={16} className="animate-spin" />}
-                    Crear usuario
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+        {selectedPasswordUser && (
+          <ChangeUserPasswordModal
+            user={selectedPasswordUser}
+            onClose={() => setSelectedPasswordUser(null)}
+            onSuccess={() => setSelectedPasswordUser(null)}
+          />
         )}
       </div>
     </div>

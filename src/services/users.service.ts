@@ -20,7 +20,6 @@ export interface CreateUserData {
   phone?: string;
 }
 
-
 export interface UsersList {
   users: AppUser[];
   nextCursor: string | null;
@@ -62,7 +61,9 @@ export async function getUsers(params?: {
   return handleResponse<UsersList>(response);
 }
 
-export async function createUser(data: CreateUserData): Promise<AppUser> {
+export async function createUser(
+  data: CreateUserData
+): Promise<AppUser> {
   const response = await fetch(`${API_URL}/users`, {
     method: "POST",
     credentials: "include",
@@ -74,3 +75,23 @@ export async function createUser(data: CreateUserData): Promise<AppUser> {
 
   return handleResponse<AppUser>(response);
 }
+
+export async function changeUserPassword(
+  userId: string,
+  password: string
+): Promise<void> {
+  const response = await fetch(
+    `${API_URL}/users/${encodeURIComponent(userId)}/password`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ password }),
+    }
+  );
+
+  await handleResponse<unknown>(response);
+}
+
