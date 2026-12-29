@@ -12,7 +12,7 @@ import {
   WalletCards,
   ReceiptText,
 } from "lucide-react";
-
+import { useNavigate } from "react-router-dom";
 import type {
   AgendaAppointment,
   AppointmentStatus,
@@ -74,7 +74,7 @@ export default function AppointmentDetailsModal({
   const [error, setError] = useState("");
   const [advanceInfo, setAdvanceInfo] =
     useState<AdvanceInfo | null>(null);
-
+const navigate = useNavigate();
   const [showClientDataModal, setShowClientDataModal] =
     useState(false);
 
@@ -398,9 +398,16 @@ export default function AppointmentDetailsModal({
           clientDni={appointment.clientDni}
           clientPhone={appointment.clientPhone}
           onClose={() => setShowClientDataModal(false)}
-          onContinue={() => {
-            setShowClientDataModal(false);
-          }}
+onContinue={() => {
+  navigate("/ventas/nueva", {
+    state: {
+      clientId: appointment.clientId,
+      serviceIds: appointment.serviceItems.map(
+        (service) => service.id
+      ),
+    },
+  });
+}}
         />
       )}
     </>

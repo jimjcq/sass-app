@@ -1,9 +1,12 @@
 
 
 import { useEffect, useMemo, useState, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
 import { getClientAdvances } from "../../../services/advances.service";
 import {
   getClients,
+  getClientById,
   type Client,
 } from "../../../services/clients.service";
 
@@ -19,6 +22,7 @@ import {
   getFrequentServices,
   searchServices,
   getServiceCatalog,
+  getServices,
   type Service,
 } from "../../../services/services.service";
 
@@ -67,6 +71,11 @@ function calculateCommission(
 }
 
 export function useSales() {
+  // NAVEGACIÓN
+  const location = useLocation();
+  const navigate = useNavigate();
+  const appointmentLoadRef = useRef(false);
+
   // CLIENTAS
   const [clientSearch, setClientSearch] = useState("");
   const [clients, setClients] = useState<Client[]>([]);
@@ -74,23 +83,23 @@ export function useSales() {
     useState<Client | null>(null);
   const [loadingClients, setLoadingClients] = useState(false);
 
-// SERVICIOS
-const [services, setServices] = useState<Service[]>([]);
-const [catalogServices, setCatalogServices] = useState<Service[]>([]);
-const [searchResults, setSearchResults] = useState<Service[]>([]);
+  // SERVICIOS
+  const [services, setServices] = useState<Service[]>([]);
+  const [catalogServices, setCatalogServices] = useState<Service[]>([]);
+  const [searchResults, setSearchResults] = useState<Service[]>([]);
 
-const [serviceSearch, setServiceSearch] = useState("");
+  const [serviceSearch, setServiceSearch] = useState("");
 
-const [loadingServices, setLoadingServices] = useState(true);
-const [loadingCatalog, setLoadingCatalog] = useState(true);
-const [loadingMoreCatalog, setLoadingMoreCatalog] = useState(false);
+  const [loadingServices, setLoadingServices] = useState(true);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [loadingMoreCatalog, setLoadingMoreCatalog] = useState(false);
 
-const [hasMoreCatalog, setHasMoreCatalog] = useState(false);
-const [catalogSkip, setCatalogSkip] = useState(0);
+  const [hasMoreCatalog, setHasMoreCatalog] = useState(false);
+  const [catalogSkip, setCatalogSkip] = useState(0);
 
-const serviceRequestRef = useRef(0);
-const catalogRequestRef = useRef(0);
-const loadingMoreCatalogRef = useRef(false);
+  const serviceRequestRef = useRef(0);
+  const catalogRequestRef = useRef(0);
+  const loadingMoreCatalogRef = useRef(false);
 
   // CARRITO
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -123,11 +132,13 @@ const loadingMoreCatalogRef = useRef(false);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
   const [hasMoreInvoices, setHasMoreInvoices] = useState(true);
   const [invoiceCursor, setInvoiceCursor] = useState<number | null>(null);
-// ADELANTOS
-const [advanceBalance, setAdvanceBalance] = useState(0);
-const [loadingAdvance, setLoadingAdvance] = useState(false);
-const [useAdvance, setUseAdvance] = useState(false);
-const advanceRequestRef = useRef(0);
+
+  // ADELANTOS
+  const [advanceBalance, setAdvanceBalance] = useState(0);
+  const [loadingAdvance, setLoadingAdvance] = useState(false);
+  const [useAdvance, setUseAdvance] = useState(false);
+  const advanceRequestRef = useRef(0);
+
   const loadingInvoicesRef = useRef(false);
 
   // RESUMEN DE BOLETA
@@ -166,41 +177,42 @@ const advanceRequestRef = useRef(0);
   }
 
   // CARGA INICIAL
-// CARGA INICIAL
-useEffect(() => {
-  let active = true;
+  useEffect(() => {
+    let active = true;
 
-  loadingInvoicesRef.current = true;
+    loadingInvoicesRef.current = true;
 
-  getInvoices()
-    .then((result) => {
-      if (!active) return;
+    getInvoices()
+      .then((result) => {
+        if (!active) return;
 
-      setInvoices(result.items);
-      setInvoiceCursor(result.nextCursor);
-      setHasMoreInvoices(result.hasMore);
-    })
-    .catch((err) => {
-      if (!active) return;
+        setInvoices(result.items);
+        setInvoiceCursor(result.nextCursor);
+        setHasMoreInvoices(result.hasMore);
+      })
+      .catch((err) => {
+        if (!active) return;
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudieron cargar las boletas."
-      );
-    })
-    .finally(() => {
-      loadingInvoicesRef.current = false;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudieron cargar las boletas.",
+        );
+      })
+      .finally(() => {
+        loadingInvoicesRef.current = false;
 
-      if (active) {
-        setLoadingInvoices(false);
-      }
-    });
+        if (active) {
+          setLoadingInvoices(false);
+        }
+      });
 
-  return () => {
-    active = false;
-  };
-}, []);  // CARGAR SIGUIENTES 20
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // CARGAR SIGUIENTES 20
   function loadMoreInvoices() {
     if (!loadingInvoicesRef.current && hasMoreInvoices) {
       loadInvoices();
@@ -240,155 +252,155 @@ useEffect(() => {
     setSelectedInvoice(null);
   }
 
-// CARGAR SERVICIOS FRECUENTES
-useEffect(() => {
-  let active = true;
+  // CARGAR SERVICIOS FRECUENTES
+  useEffect(() => {
+    let active = true;
 
-  async function loadFrequent() {
-    try {
-      setLoadingServices(true);
+    async function loadFrequent() {
+      try {
+        setLoadingServices(true);
 
-      const data = await getFrequentServices();
+        const data = await getFrequentServices();
 
-      if (active) {
-        setServices(data);
+        if (active) {
+          setServices(data);
+        }
+      } catch (err) {
+        if (active) {
+          setServices([]);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "No se pudieron cargar los servicios frecuentes.",
+          );
+        }
+      } finally {
+        if (active) setLoadingServices(false);
       }
-    } catch (err) {
-      if (active) {
-        setServices([]);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No se pudieron cargar los servicios frecuentes."
-        );
-      }
-    } finally {
-      if (active) setLoadingServices(false);
     }
-  }
 
-  loadFrequent();
+    loadFrequent();
 
-  return () => {
-    active = false;
-  };
-}, []);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-// CARGAR CATÁLOGO INICIAL
-useEffect(() => {
-  let active = true;
-  const requestId = ++catalogRequestRef.current;
+  // CARGAR CATÁLOGO INICIAL
+  useEffect(() => {
+    let active = true;
+    const requestId = ++catalogRequestRef.current;
 
-  async function loadCatalog() {
+    async function loadCatalog() {
+      try {
+        setLoadingCatalog(true);
+
+        const result = await getServiceCatalog(0, 20);
+
+        if (!active || catalogRequestRef.current !== requestId) return;
+
+        setCatalogServices(result.items);
+        setHasMoreCatalog(result.hasMore);
+        setCatalogSkip(result.nextSkip ?? 0);
+      } catch (err) {
+        if (active && catalogRequestRef.current === requestId) {
+          setCatalogServices([]);
+          setHasMoreCatalog(false);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "No se pudo cargar el catálogo.",
+          );
+        }
+      } finally {
+        if (active && catalogRequestRef.current === requestId) {
+          setLoadingCatalog(false);
+        }
+      }
+    }
+
+    loadCatalog();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // BUSCAR EN TODO EL CATÁLOGO
+  useEffect(() => {
+    const requestId = ++serviceRequestRef.current;
+    let active = true;
+
+    const search = serviceSearch.trim();
+
+    if (!search) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setLoadingServices(true);
+
+        const data = await searchServices(search);
+
+        if (active && serviceRequestRef.current === requestId) {
+          setSearchResults(data);
+        }
+      } catch (err) {
+        if (active && serviceRequestRef.current === requestId) {
+          setSearchResults([]);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "No se pudieron buscar los servicios.",
+          );
+        }
+      } finally {
+        if (active && serviceRequestRef.current === requestId) {
+          setLoadingServices(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [serviceSearch]);
+
+  // CARGAR SIGUIENTES 20 SERVICIOS
+  async function loadMoreCatalog() {
+    if (loadingMoreCatalogRef.current || !hasMoreCatalog) return;
+
+    loadingMoreCatalogRef.current = true;
+    setLoadingMoreCatalog(true);
+
     try {
-      setLoadingCatalog(true);
+      const result = await getServiceCatalog(catalogSkip, 20);
 
-      const result = await getServiceCatalog(0, 20);
+      setCatalogServices((current) => {
+        const existingIds = new Set(current.map((service) => service.id));
 
-      if (!active || catalogRequestRef.current !== requestId) return;
+        return [
+          ...current,
+          ...result.items.filter((service) => !existingIds.has(service.id)),
+        ];
+      });
 
-      setCatalogServices(result.items);
       setHasMoreCatalog(result.hasMore);
-      setCatalogSkip(result.nextSkip ?? 0);
+      setCatalogSkip(result.nextSkip ?? catalogSkip);
     } catch (err) {
-      if (active && catalogRequestRef.current === requestId) {
-        setCatalogServices([]);
-        setHasMoreCatalog(false);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No se pudo cargar el catálogo."
-        );
-      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudieron cargar más servicios.",
+      );
     } finally {
-      if (active && catalogRequestRef.current === requestId) {
-        setLoadingCatalog(false);
-      }
+      loadingMoreCatalogRef.current = false;
+      setLoadingMoreCatalog(false);
     }
   }
-
-  loadCatalog();
-
-  return () => {
-    active = false;
-  };
-}, []);
-
-// BUSCAR EN TODO EL CATÁLOGO
-useEffect(() => {
-  const requestId = ++serviceRequestRef.current;
-  let active = true;
-
-  const search = serviceSearch.trim();
-
-  if (!search) {
-    setSearchResults([]);
-    return;
-  }
-
-  const timer = setTimeout(async () => {
-    try {
-      setLoadingServices(true);
-
-      const data = await searchServices(search);
-
-      if (active && serviceRequestRef.current === requestId) {
-        setSearchResults(data);
-      }
-    } catch (err) {
-      if (active && serviceRequestRef.current === requestId) {
-        setSearchResults([]);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No se pudieron buscar los servicios."
-        );
-      }
-    } finally {
-      if (active && serviceRequestRef.current === requestId) {
-        setLoadingServices(false);
-      }
-    }
-  }, 300);
-
-  return () => {
-    active = false;
-    clearTimeout(timer);
-  };
-}, [serviceSearch]);
-
-// CARGAR SIGUIENTES 20 SERVICIOS
-async function loadMoreCatalog() {
-  if (loadingMoreCatalogRef.current || !hasMoreCatalog) return;
-
-  loadingMoreCatalogRef.current = true;
-  setLoadingMoreCatalog(true);
-
-  try {
-    const result = await getServiceCatalog(catalogSkip, 20);
-
-    setCatalogServices((current) => {
-      const existingIds = new Set(current.map((service) => service.id));
-
-      return [
-        ...current,
-        ...result.items.filter((service) => !existingIds.has(service.id)),
-      ];
-    });
-
-    setHasMoreCatalog(result.hasMore);
-    setCatalogSkip(result.nextSkip ?? catalogSkip);
-  } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : "No se pudieron cargar más servicios."
-    );
-  } finally {
-    loadingMoreCatalogRef.current = false;
-    setLoadingMoreCatalog(false);
-  }
-}
 
   // CARGAR MÉTODOS DE PAGO
   useEffect(() => {
@@ -423,8 +435,6 @@ async function loadMoreCatalog() {
     };
   }, []);
 
-
-
   // BUSCAR CLIENTAS CON DEBOUNCE
   useEffect(() => {
     let active = true;
@@ -457,7 +467,7 @@ async function loadMoreCatalog() {
           setError(
             err instanceof Error
               ? err.message
-              : "No se pudieron buscar las clientas."
+              : "No se pudieron buscar las clientas.",
           );
         }
       } finally {
@@ -472,7 +482,6 @@ async function loadMoreCatalog() {
       clearTimeout(timer);
     };
   }, [clientSearch]);
-
 
   // AGREGAR SERVICIO
   function addService(service: Service) {
@@ -551,53 +560,126 @@ async function loadMoreCatalog() {
   }
 
   // SELECCIONAR CLIENTA
-function selectClient(client: Client) {
-  const requestId = ++advanceRequestRef.current;
+  function selectClient(client: Client) {
+    const requestId = ++advanceRequestRef.current;
 
-  setSelectedClient(client);
-  setClientSearch("");
-  setClients([]);
+    setSelectedClient(client);
+    setClientSearch("");
+    setClients([]);
 
-  setAdvanceBalance(0);
-  setUseAdvance(false);
-  setLoadingAdvance(true);
-  setPaymentMode(null);
-  setShowPaymentMode(false);
-  setSimplePaymentMethodId(null);
-  setPaymentAllocations([]);
+    setAdvanceBalance(0);
+    setUseAdvance(false);
+    setLoadingAdvance(true);
+    setPaymentMode(null);
+    setShowPaymentMode(false);
+    setSimplePaymentMethodId(null);
+    setPaymentAllocations([]);
 
-  void getClientAdvances(client.id)
-    .then((account) => {
-      if (advanceRequestRef.current !== requestId) return;
-      setAdvanceBalance(Number(account.balance) || 0);
-    })
-    .catch((err) => {
-      if (advanceRequestRef.current !== requestId) return;
+    void getClientAdvances(client.id)
+      .then((account) => {
+        if (advanceRequestRef.current !== requestId) return;
+        setAdvanceBalance(Number(account.balance) || 0);
+      })
+      .catch((err) => {
+        if (advanceRequestRef.current !== requestId) return;
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo consultar el adelanto.",
-      );
-    })
-    .finally(() => {
-      if (advanceRequestRef.current === requestId) {
-        setLoadingAdvance(false);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudo consultar el adelanto.",
+        );
+      })
+      .finally(() => {
+        if (advanceRequestRef.current === requestId) {
+          setLoadingAdvance(false);
+        }
+      });
+  }
+
+  function clearSelectedClient() {
+    advanceRequestRef.current++;
+
+    setSelectedClient(null);
+    setClientSearch("");
+    setClients([]);
+
+    setAdvanceBalance(0);
+    setUseAdvance(false);
+    setLoadingAdvance(false);
+  }
+
+  // =============================================
+  // PRECARGAR VENTA DESDE UNA CITA DE AGENDA
+  // =============================================
+  useEffect(() => {
+    const state = location.state as {
+      clientId?: string;
+      serviceIds?: number[];
+    } | null;
+
+    if (!state || appointmentLoadRef.current) return;
+
+    const { clientId, serviceIds } = state;
+
+    if (
+      !clientId ||
+      !Array.isArray(serviceIds) ||
+      !serviceIds.every(
+        (id) => typeof id === "number" && Number.isInteger(id),
+      )
+    ) {
+      return;
+    }
+
+    // Evitar que StrictMode inicie dos precargas.
+    appointmentLoadRef.current = true;
+
+    async function loadAppointmentSale() {
+      try {
+        setError("");
+
+        const [client, allServices] = await Promise.all([
+          getClientById(clientId),
+          getServices(),
+        ]);
+
+        const selectedServices = serviceIds.map((serviceId) => {
+          const service = allServices.find(
+            (item) => item.id === serviceId,
+          );
+
+          if (!service) {
+            throw new Error(
+              `No se encontró el servicio con ID ${serviceId}.`,
+            );
+          }
+
+          return service;
+        });
+
+        // Reutilizar la lógica existente.
+        selectClient(client);
+
+        selectedServices.forEach((service) => {
+          addService(service);
+        });
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudo preparar la venta desde la cita.",
+        );
+      } finally {
+        // Consumir los datos de navegación.
+        navigate(location.pathname, {
+          replace: true,
+          state: null,
+        });
       }
-    });
-}
+    }
 
-function clearSelectedClient() {
-  advanceRequestRef.current++;
-
-  setSelectedClient(null);
-  setClientSearch("");
-  setClients([]);
-
-  setAdvanceBalance(0);
-  setUseAdvance(false);
-  setLoadingAdvance(false);
-}
+    void loadAppointmentSale();
+  }, [location.state, location.pathname, navigate]);
 
   // TOTALES DE LA VENTA
   const total = useMemo(
@@ -610,24 +692,26 @@ function clearSelectedClient() {
       ),
     [cart],
   );
-// CÁLCULO DEL ADELANTO
-const advanceToUse = useAdvance
-  ? roundMoney(Math.min(advanceBalance, total))
-  : 0;
 
-const amountToPay = roundMoney(
-  Math.max(0, total - advanceToUse),
-);
+  // CÁLCULO DEL ADELANTO
+  const advanceToUse = useAdvance
+    ? roundMoney(Math.min(advanceBalance, total))
+    : 0;
 
-function toggleAdvance() {
-  setUseAdvance((current) => !current);
+  const amountToPay = roundMoney(
+    Math.max(0, total - advanceToUse),
+  );
 
-  // Reiniciar la distribución anterior si se modifica el adelanto.
-  setPaymentMode(null);
-  setShowPaymentMode(false);
-  setSimplePaymentMethodId(null);
-  setPaymentAllocations([]);
-}
+  function toggleAdvance() {
+    setUseAdvance((current) => !current);
+
+    // Reiniciar la distribución anterior si se modifica el adelanto.
+    setPaymentMode(null);
+    setShowPaymentMode(false);
+    setSimplePaymentMethodId(null);
+    setPaymentAllocations([]);
+  }
+
   const itemCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
     [cart],
@@ -676,12 +760,12 @@ function toggleAdvance() {
     [paymentMethods, simplePaymentMethodId],
   );
 
-const simpleCommission = useMemo(
-  () => calculateCommission(simplePaymentMethod, amountToPay),
-  [simplePaymentMethod, amountToPay],
-);
+  const simpleCommission = useMemo(
+    () => calculateCommission(simplePaymentMethod, amountToPay),
+    [simplePaymentMethod, amountToPay],
+  );
 
-const simpleTotal = roundMoney(amountToPay + simpleCommission);
+  const simpleTotal = roundMoney(amountToPay + simpleCommission);
 
   function selectSimplePaymentMethod(id: number | null) {
     setSimplePaymentMethodId(id);
@@ -776,6 +860,7 @@ const simpleTotal = roundMoney(amountToPay + simpleCommission);
   // LIMPIAR VENTA
   function clearSale() {
     advanceRequestRef.current++;
+
     setSelectedClient(null);
     setClientSearch("");
     setClients([]);
@@ -853,16 +938,16 @@ const simpleTotal = roundMoney(amountToPay + simpleCommission);
         advanceAmount: advanceToUse,
       });
 
-      // Agregar la nueva boleta al inicio del historial
+      // Agregar la nueva boleta al inicio del historial.
       setInvoices((current) => [
         created,
         ...current.filter((invoice) => invoice.id !== created.id),
       ]);
 
-      // Limpiar el formulario
+      // Limpiar el formulario.
       clearSale();
 
-      // Abrir directamente el resumen de la boleta creada
+      // Abrir directamente el resumen de la boleta creada.
       setSelectedInvoice(created);
     } catch (err) {
       setError(
@@ -885,17 +970,17 @@ const simpleTotal = roundMoney(amountToPay + simpleCommission);
     clearSelectedClient,
     loadingClients,
 
-// SERVICIOS
-services,
-catalogServices,
-searchResults,
-serviceSearch,
-setServiceSearch,
-loadingServices,
-loadingCatalog,
-loadingMoreCatalog,
-hasMoreCatalog,
-loadMoreCatalog,
+    // SERVICIOS
+    services,
+    catalogServices,
+    searchResults,
+    serviceSearch,
+    setServiceSearch,
+    loadingServices,
+    loadingCatalog,
+    loadingMoreCatalog,
+    hasMoreCatalog,
+    loadMoreCatalog,
 
     // CARRITO
     cart,
@@ -970,3 +1055,4 @@ loadMoreCatalog,
     closeInvoiceDetail,
   };
 }
+

@@ -124,3 +124,6 @@ export async function extractWhatsAppName(search: string) {
     `/clients/extract-whatsapp-name?${query.toString()}`
   );
 }
+export function getClientById(id: string) {
+  return request<Client>(`/clients/${id}`);
+}
