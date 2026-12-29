@@ -3,7 +3,6 @@
 import {
   X,
   BriefcaseBusiness,
-  ShoppingBag,
   MessageCircle,
   Settings,
   LogOut,
@@ -34,11 +33,6 @@ const options: MenuOption[] = [
     label: "Servicios",
     path: "/servicios",
     icon: BriefcaseBusiness,
-  },
-  {
-    label: "Ventas",
-    path: "/ventas",
-    icon: ShoppingBag,
   },
   {
     label: "WhatsApp",

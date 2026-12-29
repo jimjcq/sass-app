@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Users,
   Menu,
+  ReceiptText,
 } from "lucide-react";
 
 interface MobileBottomNavProps {
@@ -18,12 +19,12 @@ const items = [
   { label: "Inicio", path: "/", icon: House },
   { label: "Agenda", path: "/agenda", icon: CalendarDays },
   { label: "Clientes", path: "/clientes", icon: Users },
+  { label: "Ventas", path: "/ventas", icon: ReceiptText },
 ];
 
 const morePaths = [
   "/servicios",
   "/metodos-pago",
-  "/ventas",
   "/whatsapp",
   "/configuracion",
   "/usuarios",
@@ -54,7 +55,7 @@ export default function MobileBottomNav({
             key={path}
             to={path}
             end={path === "/"}
-            className="relative flex h-[48px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-full px-3"
+            className="relative flex h-[48px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-full px-2"
           >
             {({ isActive }) => (
               <>
@@ -100,7 +101,7 @@ export default function MobileBottomNav({
           onClick={onMoreClick}
           whileTap={{ scale: 0.94 }}
           transition={{ duration: 0.1 }}
-          className={`relative flex h-[48px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-full ${
+          className={`relative flex h-[48px] min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-full ${
             moreActive
               ? "text-neutral-950 dark:text-white"
               : "text-neutral-500 dark:text-neutral-400"
