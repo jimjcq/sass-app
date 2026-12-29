@@ -96,8 +96,9 @@ export default function WhatsAppConnectionDetails({
               <h2 className="font-semibold text-neutral-900">
                 Estado de la conexión
               </h2>
+
               <p className="mt-1 text-sm text-neutral-500">
-                Estado verificado con Meta.
+                Estado de las credenciales de WhatsApp Business.
               </p>
             </div>
           </div>
@@ -110,15 +111,28 @@ export default function WhatsAppConnectionDetails({
           </span>
         </div>
 
-{connection.status !== "CONNECTED" && (
-  <div className="mt-5 flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-    <AlertCircle size={19} className="mt-0.5 shrink-0" />
-    <p>
-      La conexión no está activa. Comprueba las credenciales
-      para verificar el acceso a WhatsApp Business.
-    </p>
-  </div>
-)}
+        {connection.status !== "CONNECTED" && (
+          <div className="mt-5 flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+            <AlertCircle size={19} className="mt-0.5 shrink-0" />
+
+            <p>
+              Tus credenciales ya están guardadas. Comprueba la conexión
+              para verificar si Meta permite el acceso a tu cuenta.
+              No necesitas registrar nuevamente tu token.
+            </p>
+          </div>
+        )}
+
+        {connection.status === "CONNECTED" && (
+          <div className="mt-5 flex gap-3 rounded-xl bg-green-50 p-4 text-sm text-green-800">
+            <ShieldCheck size={19} className="mt-0.5 shrink-0" />
+
+            <p>
+              Meta ha validado las credenciales y Agenda reconoce
+              la conexión como activa.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* Información de cuenta */}
@@ -127,12 +141,14 @@ export default function WhatsAppConnectionDetails({
           <h2 className="font-semibold text-neutral-900">
             Información de la cuenta
           </h2>
+
           <p className="mt-1 text-sm text-neutral-500">
             Datos asociados a WhatsApp Business.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
+
           <div className={detailClass}>
             <div className="flex items-center gap-2 text-neutral-400">
               <Phone size={17} />
@@ -140,6 +156,7 @@ export default function WhatsAppConnectionDetails({
                 Número de WhatsApp
               </span>
             </div>
+
             <p className="mt-3 break-all font-semibold text-neutral-900">
               {connection.phoneNumber}
             </p>
@@ -152,6 +169,7 @@ export default function WhatsAppConnectionDetails({
                 Nombre verificado
               </span>
             </div>
+
             <p className="mt-3 font-semibold text-neutral-900">
               {connection.verifiedName || "No especificado"}
             </p>
@@ -162,6 +180,7 @@ export default function WhatsAppConnectionDetails({
               <Hash size={17} />
               <span className="text-xs font-medium">WABA ID</span>
             </div>
+
             <p className="mt-3 break-all font-medium text-neutral-900">
               {connection.wabaId}
             </p>
@@ -174,6 +193,7 @@ export default function WhatsAppConnectionDetails({
                 Phone Number ID
               </span>
             </div>
+
             <p className="mt-3 break-all font-medium text-neutral-900">
               {connection.phoneNumberId}
             </p>
@@ -184,6 +204,7 @@ export default function WhatsAppConnectionDetails({
               <Building2 size={17} />
               <span className="text-xs font-medium">Business ID</span>
             </div>
+
             <p className="mt-3 break-all font-medium text-neutral-900">
               {connection.businessId || "No especificado"}
             </p>
@@ -194,10 +215,12 @@ export default function WhatsAppConnectionDetails({
               <Hash size={17} />
               <span className="text-xs font-medium">App ID</span>
             </div>
+
             <p className="mt-3 break-all font-medium text-neutral-900">
               {connection.appId || "No especificado"}
             </p>
           </div>
+
         </div>
       </section>
 
@@ -221,6 +244,7 @@ export default function WhatsAppConnectionDetails({
               <span className="text-sm text-neutral-500">
                 {label}
               </span>
+
               <span className="text-right text-sm font-medium text-neutral-800">
                 {formatDate(value)}
               </span>
@@ -229,7 +253,7 @@ export default function WhatsAppConnectionDetails({
         </div>
       </section>
 
-      {/* Error */}
+      {/* Error de comprobación */}
       {error && (
         <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <AlertCircle size={19} className="shrink-0" />
@@ -237,20 +261,23 @@ export default function WhatsAppConnectionDetails({
         </div>
       )}
 
-      {/* Acciones */}
+      {/* Acciones de conexión */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
           <div>
             <h2 className="font-semibold text-neutral-900">
               Acciones de conexión
             </h2>
+
             <p className="mt-1 text-sm text-neutral-500">
-              Comprueba el estado real de tus credenciales en Meta.
+              Comprueba el estado de tus credenciales directamente con Meta.
             </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
 
+            {/* Comprobar conexión existente */}
             <button
               type="button"
               onClick={() => void onVerify()}
@@ -268,6 +295,7 @@ export default function WhatsAppConnectionDetails({
                 : "Comprobar conexión"}
             </button>
 
+            {/* Editar credenciales: solo si es necesario */}
             <button
               type="button"
               onClick={onEdit}
@@ -275,9 +303,10 @@ export default function WhatsAppConnectionDetails({
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50"
             >
               <Pencil size={17} />
-              Editar credenciales
+              Actualizar credenciales
             </button>
 
+            {/* Desconectar */}
             {connection.status === "CONNECTED" && (
               <button
                 type="button"
@@ -296,20 +325,25 @@ export default function WhatsAppConnectionDetails({
                   : "Desconectar"}
               </button>
             )}
+
           </div>
         </div>
       </section>
 
+      {/* Seguridad */}
       <div className="flex items-start gap-3 rounded-xl border border-neutral-200 bg-white p-4">
         <CalendarDays
           size={19}
           className="mt-0.5 shrink-0 text-neutral-400"
         />
+
         <p className="text-xs leading-5 text-neutral-500">
-          El token de acceso no se muestra en esta pantalla.
-          Puedes reemplazarlo desde la opción de editar credenciales.
+          Tu token de acceso permanece cifrado y almacenado de forma segura.
+          Agenda lo utiliza internamente para comprobar la conexión con Meta.
+          No necesitas volver a introducirlo para verificar el estado.
         </p>
       </div>
+
     </div>
   );
 }
