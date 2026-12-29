@@ -21,7 +21,7 @@ import VentasPage from "../pages/Ventas/VentasPage";
 import NuevaVentaPage from "../pages/Ventas/NuevaVentaPage";
 import AgendaPage from "../pages/Agenda/AgendaPage";
 import WhatsAppPage from "../pages/WhatsApp/WhatsAppPage";
-
+import WhatsAppSettingsPage from "../pages/WhatsApp/WhatsAppSettingsPage";
 // Protección de rutas
 import { ProtectedRoute, PublicRoute } from "./ProtectedRoute";
 import AdminRoute from "./AdminRoute";
@@ -63,6 +63,11 @@ export default function AppRoutes() {
 
             {/* WHATSAPP */}
             <Route path="/whatsapp" element={<WhatsAppPage />} />
+
+            <Route
+              path="/whatsapp/configuracion"
+              element={<WhatsAppSettingsPage />}
+            />
 
             {/* CONFIGURACIÓN */}
             <Route
