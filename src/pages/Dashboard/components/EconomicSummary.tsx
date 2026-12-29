@@ -4,6 +4,7 @@ import {
   ReceiptText,
   Wallet,
   TrendingUp,
+  PiggyBank,
 } from "lucide-react";
 
 import type { DashboardEconomics } from "../../../services/dashboard.service";
@@ -36,7 +37,7 @@ export default function EconomicSummary({
     {
       label: "Dinero recibido",
       value: economics.receivedToday,
-      description: "Pagos y adelantos recibidos",
+      description: "Ingresos registrados hoy",
       icon: Wallet,
     },
     {
@@ -61,6 +62,7 @@ export default function EconomicSummary({
       <div className="grid gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const Icon = item.icon;
+          const isReceived = item.label === "Dinero recibido";
 
           return (
             <div
@@ -85,6 +87,47 @@ export default function EconomicSummary({
               <p className="mt-1 text-xs text-neutral-400">
                 {loading ? "Cargando..." : item.description}
               </p>
+
+              {/* DESGLOSE DE DINERO RECIBIDO */}
+              {isReceived && (
+                <div className="mt-4 space-y-3 border-t border-neutral-100 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <ReceiptText
+                        size={14}
+                        className="shrink-0 text-neutral-400"
+                      />
+                      <span className="text-xs text-neutral-600">
+                        Pagos de boletas
+                      </span>
+                    </div>
+
+                    <span className="shrink-0 text-xs font-semibold text-neutral-800">
+                      {loading
+                        ? "..."
+                        : formatCurrency(economics.receivedFromPayments)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <PiggyBank
+                        size={14}
+                        className="shrink-0 text-neutral-400"
+                      />
+                      <span className="text-xs text-neutral-600">
+                        Adelantos recibidos
+                      </span>
+                    </div>
+
+                    <span className="shrink-0 text-xs font-semibold text-neutral-800">
+                      {loading
+                        ? "..."
+                        : formatCurrency(economics.receivedFromDeposits)}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
