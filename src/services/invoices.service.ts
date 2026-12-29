@@ -183,4 +183,41 @@ export async function sendInvoiceWhatsApp(
 
   return result.data;
 }
+export async function cancelInvoice(
+  id: number,
+  reason: string,
+): Promise<{
+  invoiceId: number;
+  isActive: boolean;
+  cancelledAt: string;
+  cancelledReason: string;
+  refundedAdvance: string | number;
+}> {
+  const response = await fetch(
+    `${API_URL}/invoices/${id}/cancel`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reason }),
+    },
+  );
 
+  const result = await response.json() as ApiResponse<{
+    invoiceId: number;
+    isActive: boolean;
+    cancelledAt: string;
+    cancelledReason: string;
+    refundedAdvance: string | number;
+  }>;
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "No se pudo anular la boleta.",
+    );
+  }
+
+  return result.data;
+}

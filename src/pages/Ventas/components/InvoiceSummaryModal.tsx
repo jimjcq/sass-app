@@ -9,11 +9,12 @@ interface Props {
 
 export default function InvoiceSummaryModal({ sales }: Props) {
   return (
-    <SaleDetailModal
-      invoice={sales.selectedInvoice}
-      loading={sales.loadingInvoiceDetail}
-      onClose={sales.closeInvoiceDetail}
-    />
+<SaleDetailModal
+  invoice={sales.selectedInvoice}
+  loading={sales.loadingInvoiceDetail}
+  onClose={sales.closeInvoiceDetail}
+  onCancel={sales.cancelSelectedInvoice}
+/>
   );
 }
 

@@ -14,6 +14,7 @@ import {
   getInvoices,
   getInvoiceById,
   createInvoice,
+  cancelInvoice,
   type InvoiceListItem,
   type InvoiceDetail,
 } from "../../../services/invoices.service";
@@ -251,7 +252,34 @@ export function useSales() {
   function closeInvoiceDetail() {
     setSelectedInvoice(null);
   }
+async function cancelSelectedInvoice(reason: string) {
+  if (!selectedInvoice || !selectedInvoice.isActive) {
+    throw new Error("La boleta no está disponible para anulación.");
+  }
 
+  const invoiceId = selectedInvoice.id;
+
+  await cancelInvoice(invoiceId, reason);
+
+  // Consultar nuevamente el detalle actualizado.
+  const updatedInvoice = await getInvoiceById(invoiceId);
+
+  setSelectedInvoice(updatedInvoice);
+
+  // Actualizar la boleta dentro del historial.
+  setInvoices((current) =>
+    current.map((invoice) =>
+      invoice.id === invoiceId
+        ? {
+            ...invoice,
+            ...updatedInvoice,
+          }
+        : invoice,
+    ),
+  );
+
+  return updatedInvoice;
+}
   // CARGAR SERVICIOS FRECUENTES
   useEffect(() => {
     let active = true;
@@ -1050,6 +1078,7 @@ void loadAppointmentSale();
     loadingInvoiceDetail,
     openInvoiceDetail,
     closeInvoiceDetail,
+    cancelSelectedInvoice,
   };
 }
 

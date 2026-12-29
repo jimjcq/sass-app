@@ -408,11 +408,12 @@ export default function InvoiceHistory({ sales }: Props) {
       </section>
 
       {/* MODAL INDEPENDIENTE DE DETALLE */}
-      <SaleDetailModal
-        invoice={sales.selectedInvoice}
-        loading={sales.loadingInvoiceDetail}
-        onClose={sales.closeInvoiceDetail}
-      />
+<SaleDetailModal
+  invoice={sales.selectedInvoice}
+  loading={sales.loadingInvoiceDetail}
+  onClose={sales.closeInvoiceDetail}
+  onCancel={sales.cancelSelectedInvoice}
+/>
     </>
   );
 }

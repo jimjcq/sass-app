@@ -6,6 +6,8 @@ import {
   MessageCircle,
   FileText,
   CheckCircle2,
+  Ban,
+  AlertTriangle,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -21,6 +23,7 @@ interface Props {
   invoice: InvoiceDetail | null;
   loading: boolean;
   onClose: () => void;
+  onCancel: (reason: string) => Promise<InvoiceDetail>;
 }
 
 function money(value: string | number) {
@@ -44,20 +47,25 @@ export default function SaleDetailModal({
   invoice,
   loading,
   onClose,
+  onCancel,
 }: Props) {
+  // PDF
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
+  // WHATSAPP
   const [whatsappLoading, setWhatsappLoading] = useState(false);
   const [whatsappError, setWhatsappError] = useState<string | null>(null);
   const [whatsappSuccess, setWhatsappSuccess] = useState(false);
 
+  // ANULACIÓN
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
   const advanceAmount = invoice
-    ? Number(
-        (invoice as InvoiceDetail & {
-          advanceAmount?: string | number;
-        }).advanceAmount ?? 0,
-      )
+    ? Number(invoice.advanceAmount ?? 0)
     : 0;
 
   const receivedToday = invoice
@@ -68,6 +76,10 @@ export default function SaleDetailModal({
     : 0;
 
   if (!loading && !invoice) return null;
+
+  // ==========================================
+  // VER PDF
+  // ==========================================
 
   const handleViewPdf = async () => {
     if (!invoice || pdfLoading) return;
@@ -115,6 +127,10 @@ export default function SaleDetailModal({
     }
   };
 
+  // ==========================================
+  // ENVIAR POR WHATSAPP
+  // ==========================================
+
   const handleSendWhatsApp = async () => {
     if (!invoice || whatsappLoading || !invoice.isActive) return;
 
@@ -137,11 +153,52 @@ export default function SaleDetailModal({
     }
   };
 
+  // ==========================================
+  // ANULAR BOLETA
+  // ==========================================
+
+  const handleCancelInvoice = async () => {
+    if (!invoice || cancelLoading || !invoice.isActive) return;
+
+    const reason = cancelReason.trim();
+
+    if (!reason) {
+      setCancelError("Debes escribir el motivo de la anulación.");
+      return;
+    }
+
+    if (reason.length > 500) {
+      setCancelError("El motivo no puede superar los 500 caracteres.");
+      return;
+    }
+
+    setCancelLoading(true);
+    setCancelError(null);
+
+    try {
+      await onCancel(reason);
+
+      setShowCancelForm(false);
+      setCancelReason("");
+    } catch (error) {
+      setCancelError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo anular la boleta.",
+      );
+    } finally {
+      setCancelLoading(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
+        if (
+          event.target === event.currentTarget &&
+          !cancelLoading
+        ) {
           onClose();
         }
       }}
@@ -165,7 +222,8 @@ export default function SaleDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100"
+            disabled={cancelLoading}
+            className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100 disabled:opacity-50"
             aria-label="Cerrar detalle"
           >
             <X size={20} />
@@ -205,11 +263,23 @@ export default function SaleDetailModal({
 
               {/* ESTADO */}
               {!invoice.isActive && (
-                <div className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
-                  Boleta anulada
-                  {invoice.cancelledReason
-                    ? `: ${invoice.cancelledReason}`
-                    : ""}
+                <div className="rounded-xl border border-red-100 bg-red-50 p-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-red-700">
+                    <Ban size={17} />
+                    Boleta anulada
+                  </div>
+
+                  {invoice.cancelledAt && (
+                    <p className="mt-1 text-xs text-red-600">
+                      Fecha: {formatDate(invoice.cancelledAt)}
+                    </p>
+                  )}
+
+                  {invoice.cancelledReason && (
+                    <p className="mt-2 text-sm text-red-700">
+                      Motivo: {invoice.cancelledReason}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -400,6 +470,111 @@ export default function SaleDetailModal({
                   </p>
                 )}
               </div>
+
+              {/* ANULAR BOLETA */}
+              {invoice.isActive && (
+                <div className="border-t border-neutral-100 pt-4">
+
+                  {!showCancelForm ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCancelError(null);
+                        setShowCancelForm(true);
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                    >
+                      <Ban size={18} />
+                      Anular boleta
+                    </button>
+                  ) : (
+                    <div className="space-y-3 rounded-xl border border-red-100 bg-red-50/50 p-4">
+
+                      <div className="flex items-center gap-2 text-sm font-semibold text-red-700">
+                        <AlertTriangle size={18} />
+                        Confirmar anulación
+                      </div>
+
+                      <p className="text-xs leading-relaxed text-neutral-600">
+                        Esta acción anulará la venta y devolverá al saldo
+                        de la clienta el adelanto utilizado, si corresponde.
+                        Los pagos registrados permanecerán en el historial.
+                      </p>
+
+                      <div>
+                        <label
+                          htmlFor="cancel-reason"
+                          className="mb-2 block text-xs font-semibold text-neutral-700"
+                        >
+                          Motivo de anulación
+                        </label>
+
+                        <textarea
+                          id="cancel-reason"
+                          value={cancelReason}
+                          onChange={(event) => {
+                            setCancelReason(event.target.value);
+                            setCancelError(null);
+                          }}
+                          maxLength={500}
+                          rows={3}
+                          disabled={cancelLoading}
+                          placeholder="Ej. Venta registrada por error..."
+                          className="w-full resize-none rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-800 outline-none transition placeholder:text-neutral-400 focus:border-red-300 focus:ring-2 focus:ring-red-100 disabled:opacity-60"
+                        />
+
+                        <p className="mt-1 text-right text-[11px] text-neutral-400">
+                          {cancelReason.length}/500
+                        </p>
+                      </div>
+
+                      {cancelError && (
+                        <p className="text-xs font-medium text-red-600">
+                          {cancelError}
+                        </p>
+                      )}
+
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowCancelForm(false);
+                            setCancelReason("");
+                            setCancelError(null);
+                          }}
+                          disabled={cancelLoading}
+                          className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-50"
+                        >
+                          Volver
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleCancelInvoice}
+                          disabled={
+                            cancelLoading ||
+                            !cancelReason.trim()
+                          }
+                          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {cancelLoading ? (
+                            <LoaderCircle
+                              size={16}
+                              className="animate-spin"
+                            />
+                          ) : (
+                            <Ban size={16} />
+                          )}
+
+                          {cancelLoading
+                            ? "Anulando..."
+                            : "Confirmar anulación"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
             </div>
           )}
