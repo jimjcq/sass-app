@@ -110,15 +110,15 @@ export default function WhatsAppConnectionDetails({
           </span>
         </div>
 
-        {connection.status !== "CONNECTED" && (
-          <div className="mt-5 flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-            <AlertCircle size={19} className="mt-0.5 shrink-0" />
-            <p>
-              La conexión no está activa. Comprueba las credenciales
-              para verificar el acceso a WhatsApp Business.
-            </p>
-          </div>
-        )}
+{connection.status !== "CONNECTED" && (
+  <div className="mt-5 flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+    <AlertCircle size={19} className="mt-0.5 shrink-0" />
+    <p>
+      La conexión no está activa. Comprueba las credenciales
+      para verificar el acceso a WhatsApp Business.
+    </p>
+  </div>
+)}
       </section>
 
       {/* Información de cuenta */}
