@@ -4,8 +4,6 @@ import {
   MessageCircle,
   ShieldCheck,
   Pencil,
-  Unplug,
-  LoaderCircle,
   Building2,
   Phone,
   Hash,
@@ -67,21 +65,11 @@ function formatDate(value: string | null) {
 export default function WhatsAppConnectionDetails({
   connection,
   onEdit,
-  onDisconnect,
-  disconnecting,
   error,
 }: Props) {
   const status = getStatus(connection.status);
 
-  const handleDisconnect = async () => {
-    const confirmed = window.confirm(
-      "¿Deseas desconectar esta cuenta de WhatsApp?"
-    );
 
-    if (!confirmed) return;
-
-    await onDisconnect();
-  };
 
   const detailClass =
     "rounded-xl border border-neutral-200 bg-white p-4";
@@ -321,20 +309,32 @@ export default function WhatsAppConnectionDetails({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleDisconnect}
-              disabled={disconnecting}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-5 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {disconnecting ? (
-                <LoaderCircle size={17} className="animate-spin" />
-              ) : (
-                <Unplug size={17} />
-              )}
 
-              {disconnecting ? "Desconectando..." : "Desconectar"}
-            </button>
+
+<button
+  type="button"
+  onClick={onEdit}
+  className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-medium transition ${
+    connection.status === "CONNECTED"
+      ? "bg-neutral-900 text-white hover:bg-neutral-800"
+      : "bg-green-600 text-white hover:bg-green-700"
+  }`}
+>
+  {connection.status === "CONNECTED" ? (
+    <Pencil size={17} />
+  ) : (
+    <MessageCircle size={17} />
+  )}
+
+  {connection.status === "CONNECTED"
+    ? "Editar credenciales"
+    : connection.status === "EXPIRED"
+      ? "Actualizar credenciales"
+      : connection.status === "ERROR"
+        ? "Revisar conexión"
+        : "Reconectar WhatsApp"}
+</button>
+
           </div>
         </section>
 
