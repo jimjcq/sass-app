@@ -16,7 +16,7 @@ export default function AppLayout() {
     <div className="min-h-screen bg-neutral-50">
       <DesktopSidebar />
 
-      <main className="min-h-screen pb-28 md:ml-64 md:pb-0">
+<main className="min-h-screen min-w-0 w-full pb-28 md:ml-64 md:w-auto md:pb-0">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
