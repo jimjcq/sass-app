@@ -118,3 +118,26 @@ export async function createInvoice(data: {
 
   return result.data;
 }
+
+
+export async function getInvoicePdf(id: number): Promise<Blob> {
+  const response = await fetch(`${API_URL}/invoices/${id}/pdf`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    let message = "No se pudo generar el PDF.";
+
+    try {
+      const result = await response.json();
+      message = result.message || message;
+    } catch {
+      // La respuesta no contiene JSON.
+    }
+
+    throw new Error(message);
+  }
+
+  return response.blob();
+}

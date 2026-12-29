@@ -4,9 +4,13 @@ import {
   X,
   LoaderCircle,
   MessageCircle,
+  FileText,
 } from "lucide-react";
 
+import { useState } from "react";
+
 import type { InvoiceDetail } from "../../../services/invoices.service";
+import { getInvoicePdf } from "../../../services/invoices.service";
 
 interface Props {
   invoice: InvoiceDetail | null;
@@ -36,6 +40,9 @@ export default function SaleDetailModal({
   loading,
   onClose,
 }: Props) {
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
   const advanceAmount = invoice
     ? Number(
         (invoice as InvoiceDetail & {
@@ -52,6 +59,51 @@ export default function SaleDetailModal({
     : 0;
 
   if (!loading && !invoice) return null;
+
+  const handleViewPdf = async () => {
+    if (!invoice || pdfLoading) return;
+
+    setPdfLoading(true);
+    setPdfError(null);
+
+    let objectUrl: string | null = null;
+
+    try {
+      const blob = await getInvoicePdf(invoice.id);
+
+      objectUrl = URL.createObjectURL(blob);
+
+      const newWindow = window.open(objectUrl, "_blank");
+
+      if (!newWindow) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+        setPdfError(
+          "El navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo nuevamente."
+        );
+        return;
+      }
+
+      const urlToRevoke = objectUrl;
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(urlToRevoke);
+      }, 60_000);
+
+    } catch (error) {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+
+      setPdfError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo abrir el PDF."
+      );
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   return (
     <div
@@ -247,7 +299,31 @@ export default function SaleDetailModal({
                 )}
               </div>
 
-              {/* ENVIAR COMPROBANTE */}
+              {/* VER PDF */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleViewPdf}
+                  disabled={pdfLoading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {pdfLoading ? (
+                    <LoaderCircle size={18} className="animate-spin" />
+                  ) : (
+                    <FileText size={18} />
+                  )}
+
+                  {pdfLoading ? "Generando PDF..." : "Ver PDF"}
+                </button>
+
+                {pdfError && (
+                  <p className="text-center text-xs text-red-600">
+                    {pdfError}
+                  </p>
+                )}
+              </div>
+
+              {/* WHATSAPP */}
               <button
                 type="button"
                 disabled
@@ -269,3 +345,4 @@ export default function SaleDetailModal({
     </div>
   );
 }
+
