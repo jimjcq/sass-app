@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Unplug,
   LoaderCircle,
+  RefreshCw,
 } from "lucide-react";
 
 import type { WhatsAppConnection } from "../../../services/whatsapp-connection.service";
@@ -18,7 +19,9 @@ interface Props {
   connection: WhatsAppConnection;
   onEdit: () => void;
   onDisconnect: () => Promise<void>;
+  onVerify: () => Promise<void>;
   disconnecting: boolean;
+  verifying: boolean;
   error: string | null;
 }
 
@@ -30,18 +33,21 @@ function getStatus(status: WhatsAppConnection["status"]) {
         className: "bg-green-50 text-green-700",
         dotClass: "bg-green-500",
       };
+
     case "EXPIRED":
       return {
         label: "Token vencido",
         className: "bg-amber-50 text-amber-700",
         dotClass: "bg-amber-500",
       };
+
     case "ERROR":
       return {
         label: "Error de conexión",
         className: "bg-red-50 text-red-700",
         dotClass: "bg-red-500",
       };
+
     default:
       return {
         label: "Desconectado",
@@ -65,7 +71,9 @@ export default function WhatsAppConnectionDetails({
   connection,
   onEdit,
   onDisconnect,
+  onVerify,
   disconnecting,
+  verifying,
   error,
 }: Props) {
   const status = getStatus(connection.status);
@@ -76,6 +84,7 @@ export default function WhatsAppConnectionDetails({
   return (
     <div className="space-y-5">
 
+      {/* Estado de conexión */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
@@ -88,12 +97,14 @@ export default function WhatsAppConnectionDetails({
                 Estado de la conexión
               </h2>
               <p className="mt-1 text-sm text-neutral-500">
-                Estado registrado en Agenda.
+                Estado verificado con Meta.
               </p>
             </div>
           </div>
 
-          <span className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${status.className}`}>
+          <span
+            className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${status.className}`}
+          >
             <span className={`size-2 rounded-full ${status.dotClass}`} />
             {status.label}
           </span>
@@ -103,14 +114,14 @@ export default function WhatsAppConnectionDetails({
           <div className="mt-5 flex gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
             <AlertCircle size={19} className="mt-0.5 shrink-0" />
             <p>
-              Las credenciales están registradas, pero la conexión no
-              figura como activa. Guardar las credenciales no garantiza
-              que Meta haya validado la cuenta.
+              La conexión no está activa. Comprueba las credenciales
+              para verificar el acceso a WhatsApp Business.
             </p>
           </div>
         )}
       </section>
 
+      {/* Información de cuenta */}
       <section className="space-y-4">
         <div>
           <h2 className="font-semibold text-neutral-900">
@@ -125,7 +136,9 @@ export default function WhatsAppConnectionDetails({
           <div className={detailClass}>
             <div className="flex items-center gap-2 text-neutral-400">
               <Phone size={17} />
-              <span className="text-xs font-medium">Número de WhatsApp</span>
+              <span className="text-xs font-medium">
+                Número de WhatsApp
+              </span>
             </div>
             <p className="mt-3 break-all font-semibold text-neutral-900">
               {connection.phoneNumber}
@@ -135,7 +148,9 @@ export default function WhatsAppConnectionDetails({
           <div className={detailClass}>
             <div className="flex items-center gap-2 text-neutral-400">
               <Building2 size={17} />
-              <span className="text-xs font-medium">Nombre verificado</span>
+              <span className="text-xs font-medium">
+                Nombre verificado
+              </span>
             </div>
             <p className="mt-3 font-semibold text-neutral-900">
               {connection.verifiedName || "No especificado"}
@@ -155,7 +170,9 @@ export default function WhatsAppConnectionDetails({
           <div className={detailClass}>
             <div className="flex items-center gap-2 text-neutral-400">
               <Hash size={17} />
-              <span className="text-xs font-medium">Phone Number ID</span>
+              <span className="text-xs font-medium">
+                Phone Number ID
+              </span>
             </div>
             <p className="mt-3 break-all font-medium text-neutral-900">
               {connection.phoneNumberId}
@@ -184,6 +201,7 @@ export default function WhatsAppConnectionDetails({
         </div>
       </section>
 
+      {/* Información técnica */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5">
         <h2 className="font-semibold text-neutral-900">
           Información técnica
@@ -196,8 +214,13 @@ export default function WhatsAppConnectionDetails({
             ["Última actividad del webhook", connection.lastWebhookAt],
             ["Vencimiento del token", connection.tokenExpiresAt],
           ].map(([label, value]) => (
-            <div key={label} className="flex items-start justify-between gap-4">
-              <span className="text-sm text-neutral-500">{label}</span>
+            <div
+              key={label}
+              className="flex items-start justify-between gap-4"
+            >
+              <span className="text-sm text-neutral-500">
+                {label}
+              </span>
               <span className="text-right text-sm font-medium text-neutral-800">
                 {formatDate(value)}
               </span>
@@ -206,12 +229,15 @@ export default function WhatsAppConnectionDetails({
         </div>
       </section>
 
+      {/* Error */}
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
+        <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle size={19} className="shrink-0" />
+          <p>{error}</p>
         </div>
       )}
 
+      {/* Acciones */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -219,29 +245,44 @@ export default function WhatsAppConnectionDetails({
               Acciones de conexión
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Actualiza tus credenciales o administra la conexión.
+              Comprueba el estado real de tus credenciales en Meta.
             </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
+
+            <button
+              type="button"
+              onClick={() => void onVerify()}
+              disabled={verifying || disconnecting}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {verifying ? (
+                <LoaderCircle size={17} className="animate-spin" />
+              ) : (
+                <RefreshCw size={17} />
+              )}
+
+              {verifying
+                ? "Comprobando..."
+                : "Comprobar conexión"}
+            </button>
+
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-neutral-800"
+              disabled={verifying || disconnecting}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50"
             >
               <Pencil size={17} />
-              {connection.status === "CONNECTED"
-                ? "Editar credenciales"
-                : connection.status === "EXPIRED"
-                  ? "Actualizar credenciales"
-                  : "Revisar credenciales"}
+              Editar credenciales
             </button>
 
             {connection.status === "CONNECTED" && (
               <button
                 type="button"
                 onClick={() => void onDisconnect()}
-                disabled={disconnecting}
+                disabled={disconnecting || verifying}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-3 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
               >
                 {disconnecting ? (
@@ -249,7 +290,10 @@ export default function WhatsAppConnectionDetails({
                 ) : (
                   <Unplug size={17} />
                 )}
-                {disconnecting ? "Desconectando..." : "Desconectar"}
+
+                {disconnecting
+                  ? "Desconectando..."
+                  : "Desconectar"}
               </button>
             )}
           </div>
@@ -257,10 +301,13 @@ export default function WhatsAppConnectionDetails({
       </section>
 
       <div className="flex items-start gap-3 rounded-xl border border-neutral-200 bg-white p-4">
-        <CalendarDays size={19} className="mt-0.5 shrink-0 text-neutral-400" />
+        <CalendarDays
+          size={19}
+          className="mt-0.5 shrink-0 text-neutral-400"
+        />
         <p className="text-xs leading-5 text-neutral-500">
-          El token de acceso no se muestra en esta pantalla. Puedes
-          reemplazarlo desde la opción de editar credenciales.
+          El token de acceso no se muestra en esta pantalla.
+          Puedes reemplazarlo desde la opción de editar credenciales.
         </p>
       </div>
     </div>

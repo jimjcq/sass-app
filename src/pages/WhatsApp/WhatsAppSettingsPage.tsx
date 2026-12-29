@@ -19,6 +19,10 @@ import { useAuth } from "../../providers/useAuth";
 import { useWhatsAppConnection } from "./hooks/useWhatsAppConnection";
 import { useWhatsAppWebhookConfig } from "./hooks/useWhatsAppWebhookConfig";
 
+import {
+  verifyWhatsAppConnection,
+} from "../../services/whatsapp-connection.service";
+
 import WhatsAppConnectionRequired from "./components/WhatsAppConnectionRequired";
 import WhatsAppConnectionDetails from "./components/WhatsAppConnectionDetails";
 
@@ -30,6 +34,10 @@ export default function WhatsAppSettingsPage() {
 
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState<CopyType | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verificationError, setVerificationError] = useState<string | null>(
+    null
+  );
 
   const {
     connection,
@@ -55,7 +63,7 @@ export default function WhatsAppSettingsPage() {
       ? `https://api.sassjs.shop/webhooks/whatsapp/${encodeURIComponent(tenant.slug)}/webhook`
       : "");
 
-  // Copiar información del webhook
+  // Copiar información del webhook.
   const handleCopy = async (value: string, type: CopyType) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -69,15 +77,50 @@ export default function WhatsAppSettingsPage() {
     }
   };
 
-  // Guardar conexión o actualizar credenciales
+  // Guardar conexión o actualizar credenciales.
   const handleSave = async (
     data: Parameters<typeof saveConnection>[0]
   ) => {
+    setVerificationError(null);
+
     await saveConnection(data);
+
     setEditing(false);
   };
 
-  // Desconectar WhatsApp
+  // Comprobar conexión directamente con Meta.
+  const handleVerify = async () => {
+    if (verifying || disconnecting) return;
+
+    setVerifying(true);
+    setVerificationError(null);
+
+    try {
+      await verifyWhatsAppConnection();
+
+      // Obtener el estado actualizado desde el backend.
+      await refresh();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo comprobar la conexión con Meta.";
+
+      setVerificationError(message);
+
+      // Aunque Meta haya rechazado las credenciales,
+      // actualizamos la interfaz con el estado ERROR.
+      try {
+        await refresh();
+      } catch {
+        console.error("No se pudo actualizar el estado de WhatsApp.");
+      }
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  // Desconectar WhatsApp.
   const handleDisconnect = async () => {
     const confirmed = window.confirm(
       "¿Estás seguro de que deseas desconectar WhatsApp?"
@@ -87,9 +130,10 @@ export default function WhatsAppSettingsPage() {
 
     await disconnect();
     setEditing(false);
+    setVerificationError(null);
   };
 
-  // Botones para copiar
+  // Botones para copiar.
   const copyButton = (
     value: string,
     type: CopyType,
@@ -207,7 +251,7 @@ export default function WhatsAppSettingsPage() {
 
           ) : (!connection || connection.status === "DISCONNECTED") && !editing ? (
 
-            /* SIN CONEXIÓN: MOSTRAR BOTÓN CONECTAR */
+            /* SIN CONEXIÓN */
             <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-sm md:p-10">
 
               <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-green-50 text-green-600">
@@ -229,7 +273,7 @@ export default function WhatsAppSettingsPage() {
                 className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.98]"
               >
                 <MessageCircle size={18} />
-                Conectar WhatsApp
+                {connection ? "Reconectar WhatsApp" : "Conectar WhatsApp"}
               </button>
 
               <p className="mt-4 text-xs text-neutral-400">
@@ -253,10 +297,15 @@ export default function WhatsAppSettingsPage() {
             /* CONEXIÓN REGISTRADA */
             <WhatsAppConnectionDetails
               connection={connection}
-              onEdit={() => setEditing(true)}
+              onEdit={() => {
+                setVerificationError(null);
+                setEditing(true);
+              }}
               onDisconnect={handleDisconnect}
+              onVerify={handleVerify}
               disconnecting={disconnecting}
-              error={error}
+              verifying={verifying}
+              error={verificationError || error}
             />
           )}
 

@@ -113,4 +113,13 @@ export function getWhatsAppWebhookConfig() {
     "/whatsapp/connection/webhook/config"
   );
 }
+export function verifyWhatsAppConnection() {
+  return request<{
+    message: string;
+    data: WhatsAppConnection;
+    verified: boolean;
+  }>("/whatsapp/connection/verify", {
+    method: "POST",
+  });
+}
 
