@@ -21,6 +21,7 @@ const emptyForm: ClientFormData = {
   name: "",
   dni: "",
   phone: "",
+  username: "",
   birthdayDay: null,
   birthdayMonth: null,
   waId: "",
@@ -103,23 +104,23 @@ export function useClients({
     []
   );
 
-// Carga inicial opcional
-useEffect(() => {
-  if (!loadInitially) return;
+  // Carga inicial opcional
+  useEffect(() => {
+    if (!loadInitially) return;
 
-  const timer = setTimeout(() => {
-    void load("");
-  }, 0);
+    const timer = setTimeout(() => {
+      void load("");
+    }, 0);
 
-  return () => {
-    clearTimeout(timer);
-    requestRef.current++;
+    return () => {
+      clearTimeout(timer);
+      requestRef.current++;
 
-    if (searchTimer.current) {
-      clearTimeout(searchTimer.current);
-    }
-  };
-}, [load, loadInitially]);
+      if (searchTimer.current) {
+        clearTimeout(searchTimer.current);
+      }
+    };
+  }, [load, loadInitially]);
 
   // Búsqueda con debounce
   const handleSearch = (value: string) => {
@@ -166,7 +167,7 @@ useEffect(() => {
   // Abrir formulario nuevo
   const openNew = () => {
     setEditing(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm });
     setError("");
     setShowForm(true);
   };
@@ -176,11 +177,12 @@ useEffect(() => {
     setEditing(client);
 
     setForm({
-      name: client.name,
+      name: client.name ?? "",
       dni: client.dni ?? "",
       phone: client.phone ?? "",
-      birthdayDay: client.birthdayDay,
-      birthdayMonth: client.birthdayMonth,
+      username: client.username ?? "",
+      birthdayDay: client.birthdayDay ?? null,
+      birthdayMonth: client.birthdayMonth ?? null,
       waId: client.waId ?? "",
       bsuid: client.bsuid ?? "",
     });
@@ -193,7 +195,7 @@ useEffect(() => {
   const closeForm = () => {
     setShowForm(false);
     setEditing(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm });
     setError("");
   };
 
@@ -210,11 +212,12 @@ useEffect(() => {
     setSaving(true);
 
     try {
-      const payload = {
+      const payload: ClientFormData = {
         ...form,
         name: form.name.trim(),
         dni: form.dni?.trim() || undefined,
         phone: form.phone?.trim() || undefined,
+        username: form.username?.trim().replace(/^@/, "") || undefined,
         waId: form.waId?.trim() || undefined,
         bsuid: form.bsuid?.trim() || undefined,
       };
