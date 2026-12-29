@@ -612,73 +612,70 @@ export function useSales() {
   // PRECARGAR VENTA DESDE UNA CITA DE AGENDA
   // =============================================
   useEffect(() => {
-    const state = location.state as {
-      clientId?: string;
-      serviceIds?: number[];
-    } | null;
+const state = location.state as {
+  clientId?: string;
+  serviceIds?: number[];
+} | null;
 
-    if (!state || appointmentLoadRef.current) return;
+if (
+  !state?.clientId ||
+  !Array.isArray(state.serviceIds) ||
+  !state.serviceIds.every(
+    (id) => typeof id === "number" && Number.isInteger(id)
+  )
+) {
+  return;
+}
 
-    const { clientId, serviceIds } = state;
+// Guardar valores ya validados
+const validClientId: string = state.clientId;
+const validServiceIds: number[] = state.serviceIds;
 
-    if (
-      !clientId ||
-      !Array.isArray(serviceIds) ||
-      !serviceIds.every(
-        (id) => typeof id === "number" && Number.isInteger(id),
-      )
-    ) {
-      return;
-    }
+appointmentLoadRef.current = true;
 
-    // Evitar que StrictMode inicie dos precargas.
-    appointmentLoadRef.current = true;
+async function loadAppointmentSale() {
+  try {
+    setError("");
 
-    async function loadAppointmentSale() {
-      try {
-        setError("");
+    const [client, allServices] = await Promise.all([
+      getClientById(validClientId),
+      getServices(),
+    ]);
 
-        const [client, allServices] = await Promise.all([
-          getClientById(clientId),
-          getServices(),
-        ]);
+    const selectedServices = validServiceIds.map((serviceId) => {
+      const service = allServices.find(
+        (item) => item.id === serviceId
+      );
 
-        const selectedServices = serviceIds.map((serviceId) => {
-          const service = allServices.find(
-            (item) => item.id === serviceId,
-          );
-
-          if (!service) {
-            throw new Error(
-              `No se encontró el servicio con ID ${serviceId}.`,
-            );
-          }
-
-          return service;
-        });
-
-        // Reutilizar la lógica existente.
-        selectClient(client);
-
-        selectedServices.forEach((service) => {
-          addService(service);
-        });
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No se pudo preparar la venta desde la cita.",
+      if (!service) {
+        throw new Error(
+          `No se encontró el servicio con ID ${serviceId}.`
         );
-      } finally {
-        // Consumir los datos de navegación.
-        navigate(location.pathname, {
-          replace: true,
-          state: null,
-        });
       }
-    }
 
-    void loadAppointmentSale();
+      return service;
+    });
+
+    selectClient(client);
+
+    selectedServices.forEach((service) => {
+      addService(service);
+    });
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudo preparar la venta desde la cita."
+    );
+  } finally {
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }
+}
+
+void loadAppointmentSale();
   }, [location.state, location.pathname, navigate]);
 
   // TOTALES DE LA VENTA
