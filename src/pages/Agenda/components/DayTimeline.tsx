@@ -107,7 +107,7 @@ function AppointmentCard({
         group relative w-full min-w-0 overflow-hidden
         rounded-xl border border-neutral-200
         border-l-[3px] ${status.border}
-        bg-white p-3.5 text-left
+        bg-white p-3 text-left
         transition-all duration-150
         hover:border-neutral-300 hover:shadow-md
         focus-visible:outline-none focus-visible:ring-2
@@ -116,33 +116,39 @@ function AppointmentCard({
         dark:hover:border-neutral-700
       `}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
-            {appointment.clientName}
-          </p>
-
-          {time && (
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
-              <Clock3 size={13} />
-              <span className="tabular-nums">{time}</span>
-            </div>
-          )}
-        </div>
-
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${status.badge}`}
-        >
-          {status.label}
-        </span>
+      {/* Nombre completo */}
+      <div className="min-w-0">
+        <p className="whitespace-normal break-words text-[14px] font-bold leading-5 text-neutral-900 dark:text-white">
+          {appointment.clientName}
+        </p>
       </div>
 
+      {/* Estado y hora */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 ring-inset ${status.badge}`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
+          />
+          {status.label}
+        </span>
+
+        {time && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-neutral-500">
+            <Clock3 size={12} />
+            {time}
+          </span>
+        )}
+      </div>
+
+      {/* Servicios */}
       {appointment.services.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-2.5 flex flex-wrap gap-1">
           {appointment.services.map((service, index) => (
             <span
               key={`${appointment.id}-${index}`}
-              className={`max-w-full truncate rounded-md px-2 py-1 text-[11px] font-medium ${
+              className={`max-w-full whitespace-normal break-words rounded-md px-2 py-1 text-[10px] font-medium leading-4 ${
                 serviceColors[index % serviceColors.length]
               }`}
             >
@@ -152,39 +158,32 @@ function AppointmentCard({
         </div>
       )}
 
-      {/* Saldo de adelantos */}
-      <div className="mt-2 flex items-center gap-1.5">
+      {/* Adelantos */}
+      <div className="mt-2.5 flex items-center gap-1.5 border-t border-neutral-100 pt-2 dark:border-neutral-800">
         <WalletCards
           size={13}
           className="shrink-0 text-neutral-400"
         />
 
-        <span className="text-[11px] text-neutral-500">
-          Adelantos:
+        <span className="text-[10px] text-neutral-500">
+          Adelantos
         </span>
 
         {advance ? (
           advance.error ? (
-            <span className="text-[11px] text-neutral-400">
+            <span className="text-[10px] text-neutral-400">
               No disponible
             </span>
           ) : (
-            <span className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">
+            <span className="text-[11px] font-semibold text-neutral-800 dark:text-neutral-200">
               S/ {advance.balance.toFixed(2)}
             </span>
           )
         ) : (
-          <span className="text-[11px] text-neutral-400">
+          <span className="text-[10px] text-neutral-400">
             Consultando...
           </span>
         )}
-      </div>
-
-      <div className="mt-3 flex items-center justify-end">
-        <span className="flex items-center gap-1 text-[11px] font-medium text-neutral-400 transition-colors group-hover:text-neutral-700 dark:group-hover:text-neutral-200">
-          Ver detalles
-          <ChevronRight size={13} />
-        </span>
       </div>
     </motion.button>
   );
@@ -209,7 +208,6 @@ export default function DayTimeline({
         appointments.map((appointment) => appointment.clientId)
       ),
     ];
-
 
     const loadBalances = async () => {
       const results = await Promise.all(
@@ -328,6 +326,7 @@ export default function DayTimeline({
               <span className="text-sm font-bold tabular-nums text-neutral-800 dark:text-neutral-200">
                 {hour}
               </span>
+
               <span className="mt-1 text-[10px] text-neutral-400">
                 Hora
               </span>
