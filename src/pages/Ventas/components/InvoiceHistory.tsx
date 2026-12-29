@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Search,
   RefreshCw,
+  Ban,
 } from "lucide-react";
 
 import { useSales } from "../hooks/useSales";
@@ -308,58 +309,122 @@ export default function InvoiceHistory({ sales }: Props) {
             </div>
           ) : (
             <div className="divide-y divide-neutral-100">
-              {filteredInvoices.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => sales.openInvoiceDetail(item.id)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition hover:bg-neutral-50 sm:px-5"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600">
-                      <ReceiptText size={18} />
-                    </div>
+              {filteredInvoices.map((item) => {
+                // Estado de la boleta
+                  const isCancelled = !item.isActive;
 
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-neutral-900">
-                        Boleta #{item.id}
-                      </p>
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => sales.openInvoiceDetail(item.id)}
+                    className={`flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition sm:px-5 ${
+                      isCancelled
+                        ? "bg-red-50/40 hover:bg-red-50"
+                        : "hover:bg-neutral-50"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {/* ICONO */}
+                      <div
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+                          isCancelled
+                            ? "bg-red-100 text-red-600"
+                            : "bg-neutral-100 text-neutral-600"
+                        }`}
+                      >
+                        {isCancelled ? (
+                          <Ban size={18} />
+                        ) : (
+                          <ReceiptText size={18} />
+                        )}
+                      </div>
 
-{Number(item.advanceAmount) > 0 && (
-  <div className="mt-1 flex items-center gap-1.5">
-    <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
-      Adelanto aplicado: S/ {money(item.advanceAmount)}
-    </span>
-  </div>
-)}
+                      <div className="min-w-0">
+                        {/* NÚMERO Y ESTADO */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p
+                            className={`text-sm font-semibold ${
+                              isCancelled
+                                ? "text-red-700"
+                                : "text-neutral-900"
+                            }`}
+                          >
+                            Boleta #{item.id}
+                          </p>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
-                        <CalendarDays size={12} />
-                        <span>{formatDate(item.createdAt)}</span>
-                        <span>·</span>
-                        <span>{item.user.name}</span>
+                          {isCancelled && (
+                            <span className="rounded-md bg-red-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-red-700">
+                              Anulada
+                            </span>
+                          )}
+                        </div>
+
+                        {/* ADELANTO APLICADO */}
+                        {!isCancelled &&
+                          Number(item.advanceAmount) > 0 && (
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
+                                Adelanto aplicado: S/{" "}
+                                {money(item.advanceAmount)}
+                              </span>
+                            </div>
+                          )}
+
+                        {/* FECHA Y USUARIO */}
+                        <div
+                          className={`mt-1 flex flex-wrap items-center gap-2 text-xs ${
+                            isCancelled
+                              ? "text-red-400"
+                              : "text-neutral-400"
+                          }`}
+                        >
+                          <CalendarDays size={12} />
+                          <span>{formatDate(item.createdAt)}</span>
+                          <span>·</span>
+                          <span>{item.user.name}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    <div className="text-right">
-                      <p className="text-sm font-bold text-neutral-900">
-                        S/ {money(item.totalToPay)}
-                      </p>
+                    {/* IMPORTE */}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <div className="text-right">
+                        <p
+                          className={`text-sm font-bold ${
+                            isCancelled
+                              ? "text-red-600 line-through"
+                              : "text-neutral-900"
+                          }`}
+                        >
+                          S/ {money(item.totalToPay)}
+                        </p>
 
-                      <p className="text-xs text-neutral-400">
-                        Total cobrado
-                      </p>
+                        <p
+                          className={`text-xs ${
+                            isCancelled
+                              ? "font-medium text-red-500"
+                              : "text-neutral-400"
+                          }`}
+                        >
+                          {isCancelled
+                            ? "Venta anulada"
+                            : "Total cobrado"}
+                        </p>
+                      </div>
+
+                      <ChevronRight
+                        size={18}
+                        className={
+                          isCancelled
+                            ? "text-red-300"
+                            : "text-neutral-400"
+                        }
+                      />
                     </div>
-
-                    <ChevronRight
-                      size={18}
-                      className="text-neutral-400"
-                    />
-                  </div>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -408,12 +473,12 @@ export default function InvoiceHistory({ sales }: Props) {
       </section>
 
       {/* MODAL INDEPENDIENTE DE DETALLE */}
-<SaleDetailModal
-  invoice={sales.selectedInvoice}
-  loading={sales.loadingInvoiceDetail}
-  onClose={sales.closeInvoiceDetail}
-  onCancel={sales.cancelSelectedInvoice}
-/>
+      <SaleDetailModal
+        invoice={sales.selectedInvoice}
+        loading={sales.loadingInvoiceDetail}
+        onClose={sales.closeInvoiceDetail}
+        onCancel={sales.cancelSelectedInvoice}
+      />
     </>
   );
 }

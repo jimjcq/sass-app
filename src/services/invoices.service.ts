@@ -16,6 +16,11 @@ export interface InvoiceListItem {
   totalToPay: string | number;
   advanceAmount: string | number;
 
+  // Estado de anulación
+  isActive: boolean;
+  cancelledAt: string | null;
+  cancelledReason: string | null;
+
   client: {
     id: string;
     name: string;
@@ -25,11 +30,11 @@ export interface InvoiceListItem {
     id: string;
     name: string;
   };
-}export interface InvoiceDetail extends InvoiceListItem {
+}
+
+export interface InvoiceDetail extends InvoiceListItem {
   couponDiscount: string | number;
-  isActive: boolean;
-  cancelledAt: string | null;
-  cancelledReason: string | null;
+
   details: {
     id: number;
     serviceId: number;
@@ -43,6 +48,7 @@ export interface InvoiceListItem {
       durationMinutes: number;
     };
   }[];
+
   payments: {
     id: number;
     paymentMethodId: number;
@@ -86,18 +92,24 @@ async function request<T>(endpoint: string): Promise<T> {
   const result = await response.json() as ApiResponse<T>;
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Error al consultar las boletas.");
+    throw new Error(
+      result.message || "Error al consultar las boletas."
+    );
   }
 
   return result.data;
 }
 
-export async function getInvoices(cursor?: number): Promise<InvoicePage> {
+export async function getInvoices(
+  cursor?: number
+): Promise<InvoicePage> {
   const params = cursor ? `?cursor=${cursor}` : "";
   return request<InvoicePage>(`/invoices${params}`);
 }
 
-export async function getInvoiceById(id: number): Promise<InvoiceDetail> {
+export async function getInvoiceById(
+  id: number
+): Promise<InvoiceDetail> {
   return request<InvoiceDetail>(`/invoices/${id}`);
 }
 
@@ -126,7 +138,9 @@ export async function createInvoice(data: {
   const result = await response.json() as ApiResponse<InvoiceDetail>;
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "No se pudo registrar la venta.");
+    throw new Error(
+      result.message || "No se pudo registrar la venta."
+    );
   }
 
   return result.data;
@@ -160,7 +174,7 @@ export async function getInvoicePdf(id: number): Promise<Blob> {
  * genera el PDF y lo envía mediante WhatsApp Cloud API.
  */
 export async function sendInvoiceWhatsApp(
-  id: number,
+  id: number
 ): Promise<SendInvoiceWhatsAppResult> {
   const response = await fetch(
     `${API_URL}/invoices/${id}/send-whatsapp`,
@@ -170,22 +184,24 @@ export async function sendInvoiceWhatsApp(
       headers: {
         "Content-Type": "application/json",
       },
-    },
+    }
   );
 
   const result = await response.json() as ApiResponse<SendInvoiceWhatsAppResult>;
 
   if (!response.ok || !result.success) {
     throw new Error(
-      result.message || "No se pudo enviar la nota de venta por WhatsApp.",
+      result.message ||
+        "No se pudo enviar la nota de venta por WhatsApp."
     );
   }
 
   return result.data;
 }
+
 export async function cancelInvoice(
   id: number,
-  reason: string,
+  reason: string
 ): Promise<{
   invoiceId: number;
   isActive: boolean;
@@ -202,7 +218,7 @@ export async function cancelInvoice(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ reason }),
-    },
+    }
   );
 
   const result = await response.json() as ApiResponse<{
@@ -215,9 +231,10 @@ export async function cancelInvoice(
 
   if (!response.ok || !result.success) {
     throw new Error(
-      result.message || "No se pudo anular la boleta.",
+      result.message || "No se pudo anular la boleta."
     );
   }
 
   return result.data;
 }
+
