@@ -122,6 +122,19 @@ export default function ClientCard({
     </span>
   </div>
 )}
+
+{client.bsuid && (
+  <div className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+    <span className="shrink-0 font-medium">BSUID:</span>
+    <span
+      className="truncate font-mono text-neutral-700 dark:text-neutral-300"
+      title={client.bsuid}
+    >
+      {client.bsuid}
+    </span>
+  </div>
+)}
+
         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-neutral-400 dark:text-neutral-500">
           <CalendarDays size={12} className="shrink-0" />
           <span className="truncate">{birthday}</span>
