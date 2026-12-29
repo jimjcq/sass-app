@@ -76,13 +76,13 @@ export default function UpcomingAppointments({
                   </p>
                 </div>
 
-                {/* Información */}
+                {/* Información del cliente */}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-neutral-900 sm:text-sm">
+                  <p className="whitespace-normal break-words text-xs font-semibold leading-4 text-neutral-900 sm:text-sm">
                     {appointment.client.name}
                   </p>
 
-                  <p className="mt-1 truncate text-[11px] text-neutral-500 sm:text-xs">
+                  <p className="mt-1 line-clamp-2 break-words text-[11px] leading-4 text-neutral-500 sm:text-xs">
                     {appointment.services
                       .map((item) => item.service.name)
                       .join(", ")}
