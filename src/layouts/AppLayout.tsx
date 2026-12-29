@@ -13,10 +13,10 @@ export default function AppLayout() {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen min-w-0 w-full bg-neutral-50">
       <DesktopSidebar />
 
-<main className="min-h-screen min-w-0 w-full pb-28 md:ml-64 md:w-auto md:pb-0">
+      <main className="min-h-screen min-w-0 w-full pb-28 md:ml-64 md:w-[calc(100%-16rem)] md:pb-0">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
@@ -24,6 +24,7 @@ export default function AppLayout() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.12, ease: "linear" }}
+            className="min-w-0 w-full"
           >
             <Outlet />
           </motion.div>
