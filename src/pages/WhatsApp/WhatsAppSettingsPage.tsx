@@ -205,7 +205,7 @@ export default function WhatsAppSettingsPage() {
               </div>
             </div>
 
-          ) : !connection && !editing ? (
+          ) : (!connection || connection.status === "DISCONNECTED") && !editing ? (
 
             /* SIN CONEXIÓN: MOSTRAR BOTÓN CONECTAR */
             <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-sm md:p-10">
