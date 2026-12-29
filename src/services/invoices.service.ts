@@ -14,17 +14,18 @@ export interface InvoiceListItem {
   total: string | number;
   commissionTotal: string | number;
   totalToPay: string | number;
+  advanceAmount: string | number;
+
   client: {
     id: string;
     name: string;
   };
+
   user: {
     id: string;
     name: string;
   };
-}
-
-export interface InvoiceDetail extends InvoiceListItem {
+}export interface InvoiceDetail extends InvoiceListItem {
   couponDiscount: string | number;
   isActive: boolean;
   cancelledAt: string | null;

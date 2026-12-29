@@ -325,9 +325,13 @@ export default function InvoiceHistory({ sales }: Props) {
                         Boleta #{item.id}
                       </p>
 
-                      <p className="mt-0.5 truncate text-sm text-neutral-700">
-                        {item.client.name}
-                      </p>
+{Number(item.advanceAmount) > 0 && (
+  <div className="mt-1 flex items-center gap-1.5">
+    <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
+      Adelanto aplicado: S/ {money(item.advanceAmount)}
+    </span>
+  </div>
+)}
 
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
                         <CalendarDays size={12} />
