@@ -18,9 +18,9 @@ export default function UpcomingAppointments({
   const navigate = useNavigate();
 
   return (
-    <section className="min-w-0">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="min-w-0">
+    <section className="w-full min-w-0 max-w-full">
+      <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-neutral-900 sm:text-base">
             Próximas citas
           </h2>
@@ -33,14 +33,14 @@ export default function UpcomingAppointments({
         <button
           type="button"
           onClick={() => navigate("/agenda")}
-          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-neutral-600 transition hover:text-neutral-900"
+          className="flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-neutral-600 transition hover:text-neutral-900"
         >
           Ver agenda
           <ArrowRight size={14} />
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white sm:rounded-2xl">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-neutral-200 bg-white sm:rounded-2xl">
         {loading ? (
           <p className="p-6 text-center text-sm text-neutral-400">
             Cargando citas...
@@ -61,15 +61,15 @@ export default function UpcomingAppointments({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-neutral-100">
+          <div className="w-full min-w-0 divide-y divide-neutral-100">
             {appointments.map((appointment) => (
               <div
                 key={appointment.id}
-                className="flex min-w-0 items-center gap-2.5 p-3 sm:gap-3 sm:p-4"
+                className="flex w-full min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-4"
               >
                 {/* Hora */}
-                <div className="flex min-w-[58px] shrink-0 items-center justify-center rounded-lg bg-neutral-100 px-2 py-2">
-                  <p className="text-xs font-semibold tabular-nums text-neutral-800 sm:text-sm">
+                <div className="flex w-[58px] shrink-0 items-center justify-center rounded-lg bg-neutral-100 px-1.5 py-2">
+                  <p className="text-xs font-semibold tabular-nums text-neutral-800">
                     {dashboardTimeFormatter.format(
                       new Date(appointment.scheduledAt)
                     )}
@@ -90,7 +90,7 @@ export default function UpcomingAppointments({
                 </div>
 
                 {/* Estado */}
-                <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-700 sm:text-[10px]">
+                <span className="shrink-0 rounded-full bg-blue-50 px-1.5 py-1 text-[9px] font-semibold text-blue-700 sm:px-2 sm:text-[10px]">
                   Programada
                 </span>
               </div>
