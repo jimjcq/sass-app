@@ -1,3 +1,5 @@
+
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 export interface InvoicePage {
@@ -53,6 +55,16 @@ export interface InvoiceDetail extends InvoiceListItem {
       commissionValue: string | number;
     };
   }[];
+}
+
+export interface SendInvoiceWhatsAppResult {
+  invoiceId: number;
+  clientId: string;
+  recipientType: "BSUID" | "PHONE";
+  recipient: string;
+  mediaId: string;
+  messageId: string | null;
+  sent: boolean;
 }
 
 interface ApiResponse<T> {
@@ -119,7 +131,6 @@ export async function createInvoice(data: {
   return result.data;
 }
 
-
 export async function getInvoicePdf(id: number): Promise<Blob> {
   const response = await fetch(`${API_URL}/invoices/${id}/pdf`, {
     method: "GET",
@@ -141,3 +152,34 @@ export async function getInvoicePdf(id: number): Promise<Blob> {
 
   return response.blob();
 }
+
+/**
+ * Envía la nota de venta PDF por WhatsApp.
+ * El backend valida la ventana de 24 horas,
+ * genera el PDF y lo envía mediante WhatsApp Cloud API.
+ */
+export async function sendInvoiceWhatsApp(
+  id: number,
+): Promise<SendInvoiceWhatsAppResult> {
+  const response = await fetch(
+    `${API_URL}/invoices/${id}/send-whatsapp`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    },
+  );
+
+  const result = await response.json() as ApiResponse<SendInvoiceWhatsAppResult>;
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.message || "No se pudo enviar la nota de venta por WhatsApp.",
+    );
+  }
+
+  return result.data;
+}
+

@@ -5,12 +5,17 @@ import {
   LoaderCircle,
   MessageCircle,
   FileText,
+  CheckCircle2,
 } from "lucide-react";
 
 import { useState } from "react";
 
 import type { InvoiceDetail } from "../../../services/invoices.service";
-import { getInvoicePdf } from "../../../services/invoices.service";
+
+import {
+  getInvoicePdf,
+  sendInvoiceWhatsApp,
+} from "../../../services/invoices.service";
 
 interface Props {
   invoice: InvoiceDetail | null;
@@ -43,18 +48,22 @@ export default function SaleDetailModal({
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
+  const [whatsappLoading, setWhatsappLoading] = useState(false);
+  const [whatsappError, setWhatsappError] = useState<string | null>(null);
+  const [whatsappSuccess, setWhatsappSuccess] = useState(false);
+
   const advanceAmount = invoice
     ? Number(
         (invoice as InvoiceDetail & {
           advanceAmount?: string | number;
-        }).advanceAmount ?? 0
+        }).advanceAmount ?? 0,
       )
     : 0;
 
   const receivedToday = invoice
     ? invoice.payments.reduce(
         (sum, payment) => sum + Number(payment.amount),
-        0
+        0,
       )
     : 0;
 
@@ -78,9 +87,11 @@ export default function SaleDetailModal({
       if (!newWindow) {
         URL.revokeObjectURL(objectUrl);
         objectUrl = null;
+
         setPdfError(
-          "El navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo nuevamente."
+          "El navegador bloqueó la ventana. Permite las ventanas emergentes e inténtalo nuevamente.",
         );
+
         return;
       }
 
@@ -89,7 +100,6 @@ export default function SaleDetailModal({
       window.setTimeout(() => {
         URL.revokeObjectURL(urlToRevoke);
       }, 60_000);
-
     } catch (error) {
       if (objectUrl) {
         URL.revokeObjectURL(objectUrl);
@@ -98,10 +108,32 @@ export default function SaleDetailModal({
       setPdfError(
         error instanceof Error
           ? error.message
-          : "No se pudo abrir el PDF."
+          : "No se pudo abrir el PDF.",
       );
     } finally {
       setPdfLoading(false);
+    }
+  };
+
+  const handleSendWhatsApp = async () => {
+    if (!invoice || whatsappLoading || !invoice.isActive) return;
+
+    setWhatsappLoading(true);
+    setWhatsappError(null);
+    setWhatsappSuccess(false);
+
+    try {
+      await sendInvoiceWhatsApp(invoice.id);
+
+      setWhatsappSuccess(true);
+    } catch (error) {
+      setWhatsappError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo enviar la nota de venta por WhatsApp.",
+      );
+    } finally {
+      setWhatsappLoading(false);
     }
   };
 
@@ -324,19 +356,50 @@ export default function SaleDetailModal({
               </div>
 
               {/* WHATSAPP */}
-              <button
-                type="button"
-                disabled
-                title="Disponible próximamente"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white opacity-60"
-              >
-                <MessageCircle size={18} />
-                Enviar comprobante por WhatsApp
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleSendWhatsApp}
+                  disabled={
+                    whatsappLoading ||
+                    !invoice.isActive ||
+                    whatsappSuccess
+                  }
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {whatsappLoading ? (
+                    <LoaderCircle size={18} className="animate-spin" />
+                  ) : whatsappSuccess ? (
+                    <CheckCircle2 size={18} />
+                  ) : (
+                    <MessageCircle size={18} />
+                  )}
 
-              <p className="text-center text-xs text-neutral-400">
-                El envío de comprobantes estará disponible próximamente.
-              </p>
+                  {whatsappLoading
+                    ? "Enviando comprobante..."
+                    : whatsappSuccess
+                      ? "Comprobante enviado"
+                      : "Enviar comprobante por WhatsApp"}
+                </button>
+
+                {whatsappError && (
+                  <p className="text-center text-xs text-red-600">
+                    {whatsappError}
+                  </p>
+                )}
+
+                {whatsappSuccess && (
+                  <p className="text-center text-xs text-green-600">
+                    Nota de venta enviada correctamente.
+                  </p>
+                )}
+
+                {!whatsappSuccess && !whatsappError && (
+                  <p className="text-center text-xs text-neutral-400">
+                    Disponible cuando la clienta haya escrito dentro de las últimas 24 horas.
+                  </p>
+                )}
+              </div>
 
             </div>
           )}
