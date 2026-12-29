@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Info,
   LoaderCircle,
+  MessageCircle,
 } from "lucide-react";
 
 import { useAuth } from "../../providers/useAuth";
@@ -54,6 +55,7 @@ export default function WhatsAppSettingsPage() {
       ? `https://api.sassjs.shop/webhooks/whatsapp/${encodeURIComponent(tenant.slug)}/webhook`
       : "");
 
+  // Copiar información del webhook
   const handleCopy = async (value: string, type: CopyType) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -67,6 +69,7 @@ export default function WhatsAppSettingsPage() {
     }
   };
 
+  // Guardar conexión o actualizar credenciales
   const handleSave = async (
     data: Parameters<typeof saveConnection>[0]
   ) => {
@@ -74,6 +77,7 @@ export default function WhatsAppSettingsPage() {
     setEditing(false);
   };
 
+  // Desconectar WhatsApp
   const handleDisconnect = async () => {
     const confirmed = window.confirm(
       "¿Estás seguro de que deseas desconectar WhatsApp?"
@@ -85,6 +89,7 @@ export default function WhatsAppSettingsPage() {
     setEditing(false);
   };
 
+  // Botones para copiar
   const copyButton = (
     value: string,
     type: CopyType,
@@ -114,6 +119,7 @@ export default function WhatsAppSettingsPage() {
     <div className="min-h-screen bg-neutral-50 p-4 md:p-8">
       <div className="mx-auto max-w-5xl space-y-6">
 
+        {/* ENCABEZADO */}
         <div>
           <button
             type="button"
@@ -133,6 +139,7 @@ export default function WhatsAppSettingsPage() {
               <h1 className="text-2xl font-bold text-neutral-900">
                 Configuración de WhatsApp
               </h1>
+
               <p className="mt-1 text-sm text-neutral-500">
                 Administra tu conexión con Meta y la configuración del webhook.
               </p>
@@ -140,30 +147,53 @@ export default function WhatsAppSettingsPage() {
           </div>
         </div>
 
-        {/* CONEXIÓN */}
+        {/* CONEXIÓN DE WHATSAPP */}
         <section className="space-y-4">
+
           <div>
             <h2 className="font-semibold text-neutral-900">
               Cuenta de WhatsApp Business
             </h2>
+
             <p className="mt-1 text-sm text-neutral-500">
               Credenciales y estado de tu conexión.
             </p>
           </div>
 
+          {/* CARGANDO */}
           {loading ? (
             <div className="flex items-center justify-center rounded-2xl border border-neutral-200 bg-white p-12">
-              <LoaderCircle className="animate-spin text-neutral-400" size={25} />
+              <div className="flex flex-col items-center gap-3">
+                <LoaderCircle
+                  className="animate-spin text-neutral-400"
+                  size={27}
+                />
+
+                <p className="text-sm text-neutral-500">
+                  Consultando conexión...
+                </p>
+              </div>
             </div>
+
           ) : error && !connection ? (
+
+            /* ERROR AL CONSULTAR */
             <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
               <div className="flex items-start gap-3">
-                <AlertCircle className="shrink-0 text-red-500" size={20} />
+                <AlertCircle
+                  className="shrink-0 text-red-500"
+                  size={20}
+                />
+
                 <div>
                   <p className="text-sm font-medium text-red-800">
                     No se pudo cargar la conexión.
                   </p>
-                  <p className="mt-1 text-sm text-red-700">{error}</p>
+
+                  <p className="mt-1 text-sm text-red-700">
+                    {error}
+                  </p>
+
                   <button
                     type="button"
                     onClick={() => void refresh()}
@@ -174,15 +204,53 @@ export default function WhatsAppSettingsPage() {
                 </div>
               </div>
             </div>
-          ) : !connection || editing ? (
+
+          ) : !connection && !editing ? (
+
+            /* SIN CONEXIÓN: MOSTRAR BOTÓN CONECTAR */
+            <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-sm md:p-10">
+
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-green-50 text-green-600">
+                <MessageCircle size={32} />
+              </div>
+
+              <h3 className="mt-5 text-lg font-semibold text-neutral-900">
+                Conecta tu WhatsApp Business
+              </h3>
+
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-500">
+                Vincula tu cuenta de WhatsApp Business para gestionar
+                conversaciones y recibir mensajes directamente desde Agenda.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.98]"
+              >
+                <MessageCircle size={18} />
+                Conectar WhatsApp
+              </button>
+
+              <p className="mt-4 text-xs text-neutral-400">
+                Necesitarás las credenciales de tu aplicación de Meta.
+              </p>
+            </div>
+
+          ) : editing || !connection ? (
+
+            /* FORMULARIO DE CONEXIÓN O EDICIÓN */
             <WhatsAppConnectionRequired
               connection={connection}
               onSave={handleSave}
-              onCancel={connection ? () => setEditing(false) : undefined}
+              onCancel={() => setEditing(false)}
               saving={saving}
               error={error}
             />
+
           ) : (
+
+            /* CONEXIÓN REGISTRADA */
             <WhatsAppConnectionDetails
               connection={connection}
               onEdit={() => setEditing(true)}
@@ -191,11 +259,14 @@ export default function WhatsAppSettingsPage() {
               error={error}
             />
           )}
+
         </section>
 
-        {/* WEBHOOK */}
+        {/* CONFIGURACIÓN DEL WEBHOOK */}
         <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+
           <div className="flex items-center gap-3 border-b border-neutral-100 p-5">
+
             <div className="flex size-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
               <ShieldCheck size={20} />
             </div>
@@ -204,6 +275,7 @@ export default function WhatsAppSettingsPage() {
               <h2 className="font-semibold text-neutral-900">
                 Configuración del webhook
               </h2>
+
               <p className="mt-1 text-sm text-neutral-500">
                 Datos necesarios para conectar Meta con Agenda.
               </p>
@@ -255,7 +327,11 @@ export default function WhatsAppSettingsPage() {
                   {webhookUrl || "Esperando información..."}
                 </span>
 
-                {copyButton(webhookUrl, "url", "Copiar URL")}
+                {copyButton(
+                  webhookUrl,
+                  "url",
+                  "Copiar URL"
+                )}
               </div>
             </div>
 
@@ -280,20 +356,33 @@ export default function WhatsAppSettingsPage() {
               </div>
             </div>
 
+            {/* INFORMACIÓN */}
             <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3">
-              <Info size={17} className="mt-0.5 shrink-0 text-blue-600" />
+              <Info
+                size={17}
+                className="mt-0.5 shrink-0 text-blue-600"
+              />
+
               <p className="text-xs leading-relaxed text-blue-800">
                 El Verify Token se genera automáticamente para tu empresa.
                 Se mantiene mientras no cambien el secreto de seguridad
-                del servidor ni el identificador de la empresa.
+                del servidor ni el identificador de tu empresa.
               </p>
             </div>
 
+            {/* ERROR WEBHOOK */}
             {webhookError && (
               <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3">
-                <AlertCircle size={18} className="shrink-0 text-red-500" />
+                <AlertCircle
+                  size={18}
+                  className="shrink-0 text-red-500"
+                />
+
                 <div>
-                  <p className="text-sm text-red-700">{webhookError}</p>
+                  <p className="text-sm text-red-700">
+                    {webhookError}
+                  </p>
+
                   <button
                     type="button"
                     onClick={() => void refreshWebhook()}
@@ -305,15 +394,19 @@ export default function WhatsAppSettingsPage() {
               </div>
             )}
 
+            {/* ESTADO */}
             {!webhookLoading && !webhookError && config && (
               <div className="flex items-center gap-2 text-xs font-medium text-green-700">
                 <ShieldCheck size={16} />
                 Configuración generada correctamente
               </div>
             )}
+
           </div>
         </section>
+
       </div>
     </div>
   );
 }
+
