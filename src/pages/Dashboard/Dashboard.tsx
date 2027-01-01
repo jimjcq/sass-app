@@ -37,7 +37,8 @@ function mapAppointmentToAgenda(
     clientName: appointment.client.name,
     clientDni: appointment.client.dni,
     clientPhone: appointment.client.phone,
-
+clientUsername: appointment.client.username,
+clientWaId: appointment.client.waId,
     services: appointment.services.map(
       (item) => item.service.name
     ),

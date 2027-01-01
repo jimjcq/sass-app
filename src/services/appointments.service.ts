@@ -9,12 +9,13 @@ export type AppointmentStatus =
   | "COMPLETED"
   | "CANCELLED"
   | "DECLINED";
-
 export interface AppointmentClient {
   id: string;
   name: string;
   phone: string | null;
   dni: string | null;
+  username: string | null;
+  waId: string | null;
 }
 
 export interface AppointmentServiceItem {

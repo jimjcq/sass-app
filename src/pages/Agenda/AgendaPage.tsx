@@ -184,7 +184,6 @@ export default function AgendaPage() {
         if (cancelled) return;
 
 
-
 const mappedAppointments: AgendaAppointment[] =
   result.appointments.map((appointment) => ({
     id: appointment.id,
@@ -192,12 +191,17 @@ const mappedAppointments: AgendaAppointment[] =
     clientName: appointment.client.name,
     clientDni: appointment.client.dni,
     clientPhone: appointment.client.phone,
+    clientUsername: appointment.client.username,
+    clientWaId: appointment.client.waId,
+
     services: appointment.services.map(
       (item) => item.service.name
     ),
+
     serviceItems: appointment.services.map(
       (item) => item.service
     ),
+
     scheduledAt: appointment.scheduledAt,
     status: appointment.status,
   }));

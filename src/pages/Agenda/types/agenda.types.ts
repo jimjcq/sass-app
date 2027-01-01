@@ -22,9 +22,10 @@ export interface AgendaAppointment {
   clientName: string;
   clientDni: string | null;
   clientPhone: string | null;
+  clientUsername: string | null;
+  clientWaId: string | null;
   services: string[];
   serviceItems: AgendaAppointmentService[];
   scheduledAt: string;
   status: AppointmentStatus;
 }
-

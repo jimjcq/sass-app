@@ -7,6 +7,7 @@ import {
   Plus,
   ChevronRight,
   WalletCards,
+  MessageCircle,
 } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -97,95 +98,125 @@ function AppointmentCard({
   const time = getAppointmentTime(appointment.scheduledAt);
   const status = statusStyles[appointment.status];
 
+  // Priorizar número telefónico.
+  const whatsappNumber = appointment.clientPhone?.replace(/\D/g, "");
+
+  // Si no hay número, utilizar username.
+  const whatsappUsername = appointment.clientUsername
+    ?.trim()
+    .replace(/^@/, "");
+
+  const whatsappUrl = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}`
+    : whatsappUsername
+      ? `https://wa.me/${whatsappUsername}`
+      : null;
+
   return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      whileTap={{ scale: 0.985 }}
-      transition={{ duration: 0.12 }}
+    <div
       className={`
         group relative w-full min-w-0 overflow-hidden
         rounded-xl border border-neutral-200
         border-l-[3px] ${status.border}
-        bg-white p-3 text-left
+        bg-white p-3 pb-9 text-left
         transition-all duration-150
         hover:border-neutral-300 hover:shadow-md
-        focus-visible:outline-none focus-visible:ring-2
-        focus-visible:ring-blue-400
         dark:border-neutral-800 dark:bg-neutral-900
         dark:hover:border-neutral-700
       `}
     >
-      {/* Nombre completo */}
-      <div className="min-w-0">
-        <p className="whitespace-normal break-words text-[14px] font-bold leading-5 text-neutral-900 dark:text-white">
-          {appointment.clientName}
-        </p>
-      </div>
-
-      {/* Estado y hora */}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 ring-inset ${status.badge}`}
-        >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
-          />
-          {status.label}
-        </span>
-
-        {time && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-neutral-500">
-            <Clock3 size={12} />
-            {time}
-          </span>
-        )}
-      </div>
-
-      {/* Servicios */}
-      {appointment.services.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap gap-1">
-          {appointment.services.map((service, index) => (
-            <span
-              key={`${appointment.id}-${index}`}
-              className={`max-w-full whitespace-normal break-words rounded-md px-2 py-1 text-[10px] font-medium leading-4 ${
-                serviceColors[index % serviceColors.length]
-              }`}
-            >
-              {service}
-            </span>
-          ))}
+      {/* Contenido de la cita */}
+      <button
+        type="button"
+        onClick={onClick}
+        className="block w-full min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+      >
+        {/* Nombre completo */}
+        <div className="min-w-0">
+          <p className="whitespace-normal break-words text-[14px] font-bold leading-5 text-neutral-900 dark:text-white">
+            {appointment.clientName}
+          </p>
         </div>
-      )}
 
-      {/* Adelantos */}
-      <div className="mt-2.5 flex items-center gap-1.5 border-t border-neutral-100 pt-2 dark:border-neutral-800">
-        <WalletCards
-          size={13}
-          className="shrink-0 text-neutral-400"
-        />
-
-        <span className="text-[10px] text-neutral-500">
-          Adelantos
-        </span>
-
-        {advance ? (
-          advance.error ? (
-            <span className="text-[10px] text-neutral-400">
-              No disponible
-            </span>
-          ) : (
-            <span className="text-[11px] font-semibold text-neutral-800 dark:text-neutral-200">
-              S/ {advance.balance.toFixed(2)}
-            </span>
-          )
-        ) : (
-          <span className="text-[10px] text-neutral-400">
-            Consultando...
+        {/* Estado y hora */}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ring-1 ring-inset ${status.badge}`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
+            />
+            {status.label}
           </span>
+
+          {time && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-neutral-500">
+              <Clock3 size={12} />
+              {time}
+            </span>
+          )}
+        </div>
+
+        {/* Servicios */}
+        {appointment.services.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {appointment.services.map((service, index) => (
+              <span
+                key={`${appointment.id}-${index}`}
+                className={`max-w-full whitespace-normal break-words rounded-md px-2 py-1 text-[10px] font-medium leading-4 ${
+                  serviceColors[index % serviceColors.length]
+                }`}
+              >
+                {service}
+              </span>
+            ))}
+          </div>
         )}
-      </div>
-    </motion.button>
+
+        {/* Adelantos */}
+        <div className="mt-2.5 flex items-center gap-1.5 border-t border-neutral-100 pt-2 dark:border-neutral-800">
+          <WalletCards
+            size={13}
+            className="shrink-0 text-neutral-400"
+          />
+
+          <span className="text-[10px] text-neutral-500">
+            Adelantos
+          </span>
+
+          {advance ? (
+            advance.error ? (
+              <span className="text-[10px] text-neutral-400">
+                No disponible
+              </span>
+            ) : (
+              <span className="text-[11px] font-semibold text-neutral-800 dark:text-neutral-200">
+                S/ {advance.balance.toFixed(2)}
+              </span>
+            )
+          ) : (
+            <span className="text-[10px] text-neutral-400">
+              Consultando...
+            </span>
+          )}
+        </div>
+      </button>
+
+      {/* Acceso pequeño a WhatsApp */}
+      {whatsappUrl && (
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event) => event.stopPropagation()}
+          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+          title="Abrir chat de WhatsApp"
+        >
+          <MessageCircle size={12} />
+          WhatsApp
+        </a>
+      )}
+    </div>
   );
 }
 
