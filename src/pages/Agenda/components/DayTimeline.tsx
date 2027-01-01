@@ -8,6 +8,8 @@ import {
   ChevronRight,
   WalletCards,
   MessageCircle,
+  AtSign,
+  Phone,
 } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -98,20 +100,31 @@ function AppointmentCard({
   const time = getAppointmentTime(appointment.scheduledAt);
   const status = statusStyles[appointment.status];
 
-// Priorizar número telefónico.
-const whatsappNumber = appointment.clientPhone?.replace(/\D/g, "");
+  // Priorizar número telefónico.
+  const whatsappNumber = appointment.clientPhone
+    ?.replace(/\D/g, "");
 
-// Si no hay número, utilizar username.
-const whatsappUsername = appointment.clientUsername
-  ?.trim()
-  .replace(/^@+/, "")
-  .trim();
+  // Si no hay número, utilizar username.
+  const whatsappUsername = appointment.clientUsername
+    ?.trim()
+    .replace(/^@+/, "")
+    .trim();
 
-const whatsappUrl = whatsappNumber
-  ? `https://wa.me/${whatsappNumber}`
-  : whatsappUsername
-    ? `https://wa.me/${whatsappUsername}`
-    : null;
+  // Prioridad: teléfono > username.
+  const whatsappUrl = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}`
+    : whatsappUsername
+      ? `https://wa.me/${whatsappUsername}`
+      : null;
+
+  // Texto sutil que aparecerá junto a WhatsApp.
+  const contactLabel = whatsappNumber
+    ? appointment.clientPhone?.trim()
+    : whatsappUsername
+      ? `@${whatsappUsername}`
+      : null;
+
+  const hasPhone = Boolean(whatsappNumber);
 
   return (
     <div
@@ -203,19 +216,38 @@ const whatsappUrl = whatsappNumber
         </div>
       </button>
 
-      {/* Acceso pequeño a WhatsApp */}
+      {/* Contacto WhatsApp y dato del cliente */}
       {whatsappUrl && (
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(event) => event.stopPropagation()}
-          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
-          title="Abrir chat de WhatsApp"
-        >
-          <MessageCircle size={12} />
-          WhatsApp
-        </a>
+        <div className="absolute bottom-2 right-2 flex max-w-[calc(100%-16px)] items-center justify-end gap-2">
+          {contactLabel && (
+            <span
+              className="inline-flex min-w-0 items-center gap-1 truncate text-[9px] font-medium text-neutral-400 dark:text-neutral-500"
+              title={contactLabel}
+            >
+              {hasPhone ? (
+                <Phone size={10} className="shrink-0" />
+              ) : (
+                <AtSign size={10} className="shrink-0" />
+              )}
+
+              <span className="truncate">
+                {contactLabel}
+              </span>
+            </span>
+          )}
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+            title="Abrir chat de WhatsApp"
+          >
+            <MessageCircle size={12} />
+            WhatsApp
+          </a>
+        </div>
       )}
     </div>
   );
