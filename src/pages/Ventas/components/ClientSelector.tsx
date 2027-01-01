@@ -53,51 +53,51 @@ export default function ClientSelector({
   if (selectedClient) {
     return (
       <>
-        <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-200">
-              <UserRound size={19} />
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-200">
+              <UserRound size={16} />
             </div>
 
             <div className="min-w-0 space-y-0.5">
-<p className="whitespace-normal break-words text-sm font-semibold text-neutral-900">
-  {selectedClient.name}
-</p>
+              <p className="break-words text-[12px] font-semibold text-neutral-900">
+                {selectedClient.name}
+              </p>
 
-              <p className="text-xs text-neutral-500">
+              <p className="text-[10px] text-neutral-500">
                 {selectedClient.phone ||
                   selectedClient.dni ||
                   "Sin teléfono ni DNI"}
               </p>
 
               {selectedClient.username && (
-                <p className="flex items-center gap-1 truncate text-xs font-medium text-neutral-600">
-                  <AtSign size={12} />
+                <p className="flex items-center gap-1 truncate text-[10px] text-neutral-500">
+                  <AtSign size={10} />
                   {selectedClient.username.replace(/^@/, "")}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={() => setEditModalOpen(true)}
-              className="rounded-lg p-2 text-neutral-600 transition hover:bg-neutral-200"
+              className="rounded-lg p-1.5 text-neutral-500 transition hover:bg-neutral-200"
               aria-label="Editar clienta"
               title="Editar clienta"
             >
-              <Pencil size={17} />
+              <Pencil size={14} />
             </button>
 
             <button
               type="button"
               onClick={onClear}
-              className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-200"
+              className="rounded-lg p-1.5 text-neutral-500 transition hover:bg-neutral-200"
               aria-label="Cambiar clienta"
               title="Cambiar clienta"
             >
-              <X size={18} />
+              <X size={15} />
             </button>
           </div>
         </div>
@@ -116,29 +116,36 @@ export default function ClientSelector({
     <>
       <div className="relative">
         <Search
-          size={19}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+          size={16}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
         />
 
         <input
           value={search}
           onChange={(event) => onSearch(event.target.value)}
           placeholder="Buscar por nombre, DNI o teléfono..."
-          className="h-12 w-full rounded-xl border border-neutral-200 pl-11 pr-11 text-sm outline-none transition focus:border-neutral-500"
+          className="
+            box-border h-10 w-full rounded-xl
+            border border-neutral-200 bg-white
+            pl-9 pr-9 text-[12px] text-neutral-900
+            outline-none transition
+            placeholder:text-neutral-400
+            focus:border-neutral-400 focus:ring-2 focus:ring-neutral-100
+          "
         />
 
         {loading && (
           <LoaderCircle
-            size={18}
-            className="absolute right-4 top-1/2 animate-spin text-neutral-400"
+            size={15}
+            className="absolute right-3 top-1/2 animate-spin text-neutral-400"
           />
         )}
 
         {hasSearch && (
           <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg">
             {loading ? (
-              <div className="flex items-center gap-2 p-4 text-sm text-neutral-500">
-                <LoaderCircle size={16} className="animate-spin" />
+              <div className="flex items-center gap-2 p-3 text-[11px] text-neutral-500">
+                <LoaderCircle size={14} className="animate-spin" />
                 Buscando clientas...
               </div>
             ) : (
@@ -152,26 +159,26 @@ export default function ClientSelector({
                         onSelect(client);
                         onSearch("");
                       }}
-                      className="flex w-full items-center gap-3 border-b border-neutral-100 p-3 text-left last:border-0 hover:bg-neutral-50"
+                      className="flex w-full items-center gap-2.5 border-b border-neutral-100 p-2.5 text-left last:border-0 transition hover:bg-neutral-50"
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100">
-                        <UserRound size={17} />
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100">
+                        <UserRound size={14} />
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-neutral-900">
+                        <p className="truncate text-[12px] font-medium text-neutral-900">
                           {client.name}
                         </p>
 
-                        <p className="text-xs text-neutral-500">
+                        <p className="text-[10px] text-neutral-500">
                           {[client.dni, client.phone]
                             .filter(Boolean)
                             .join(" · ") || "Sin datos adicionales"}
                         </p>
 
                         {client.username && (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-neutral-600">
-                            <AtSign size={11} />
+                          <p className="mt-0.5 flex items-center gap-1 text-[10px] text-neutral-500">
+                            <AtSign size={10} />
                             {client.username.replace(/^@/, "")}
                           </p>
                         )}
@@ -179,7 +186,7 @@ export default function ClientSelector({
                     </button>
                   ))
                 ) : (
-                  <p className="p-4 text-sm text-neutral-500">
+                  <p className="p-3 text-[11px] text-neutral-500">
                     No se encontraron clientas.
                   </p>
                 )}
@@ -187,17 +194,18 @@ export default function ClientSelector({
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(true)}
-                  className="flex w-full items-center gap-3 border-t border-neutral-100 p-4 text-left transition hover:bg-neutral-50"
+                  className="flex w-full items-center gap-2.5 border-t border-neutral-100 p-3 text-left transition hover:bg-neutral-50"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white">
-                    <UserPlus size={17} />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white">
+                    <UserPlus size={14} />
                   </div>
 
                   <div>
-                    <p className="text-sm font-semibold text-neutral-900">
+                    <p className="text-[11px] font-semibold text-neutral-900">
                       Crear cliente
                     </p>
-                    <p className="text-xs text-neutral-500">
+
+                    <p className="text-[10px] text-neutral-500">
                       Registrar una nueva clienta
                     </p>
                   </div>

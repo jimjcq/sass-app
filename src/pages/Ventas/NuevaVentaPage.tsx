@@ -9,6 +9,7 @@ export default function NuevaVentaPage() {
 
   return (
     <div className="min-h-screen bg-neutral-50">
+
       {/* FORMULARIO DESKTOP */}
       <div className="hidden md:block">
         <VentasDesktop sales={sales} />
@@ -18,6 +19,7 @@ export default function NuevaVentaPage() {
       <div className="block md:hidden">
         <VentasMobile sales={sales} />
       </div>
+
     </div>
   );
 }
