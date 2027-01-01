@@ -24,6 +24,7 @@ import {
   updateAppointment,
   cancelAppointment,
 } from "../../services/appointments.service";
+
 import FloatingActionButton from "../../components/FloatingActionButton";
 
 const TIME_ZONE = "America/Lima";
@@ -183,29 +184,27 @@ export default function AgendaPage() {
 
         if (cancelled) return;
 
+        const mappedAppointments: AgendaAppointment[] =
+          result.appointments.map((appointment) => ({
+            id: appointment.id,
+            clientId: appointment.client.id,
+            clientName: appointment.client.name,
+            clientDni: appointment.client.dni,
+            clientPhone: appointment.client.phone,
+            clientUsername: appointment.client.username,
+            clientWaId: appointment.client.waId,
 
-const mappedAppointments: AgendaAppointment[] =
-  result.appointments.map((appointment) => ({
-    id: appointment.id,
-    clientId: appointment.client.id,
-    clientName: appointment.client.name,
-    clientDni: appointment.client.dni,
-    clientPhone: appointment.client.phone,
-    clientUsername: appointment.client.username,
-    clientWaId: appointment.client.waId,
+            services: appointment.services.map(
+              (item) => item.service.name
+            ),
 
-    services: appointment.services.map(
-      (item) => item.service.name
-    ),
+            serviceItems: appointment.services.map(
+              (item) => item.service
+            ),
 
-    serviceItems: appointment.services.map(
-      (item) => item.service
-    ),
-
-    scheduledAt: appointment.scheduledAt,
-    status: appointment.status,
-  }));
-
+            scheduledAt: appointment.scheduledAt,
+            status: appointment.status,
+          }));
 
         setAppointments(mappedAppointments);
 
@@ -285,38 +284,76 @@ const mappedAppointments: AgendaAppointment[] =
   const reloadAppointments = () => {
     setReloadVersion((current) => current + 1);
   };
-// Actualizar estado de una cita
-const handleAppointmentStatusChange = async (
-  status: AppointmentStatus
-) => {
-  if (!selectedAppointment) return;
 
-  const appointmentId = selectedAppointment.id;
+  // Actualizar estado de una cita
+  const handleAppointmentStatusChange = async (
+    status: AppointmentStatus
+  ) => {
+    if (!selectedAppointment) return;
 
-  // Cancelación mediante DELETE
-  if (status === "CANCELLED") {
-    await cancelAppointment(appointmentId);
-  } else {
-    // Confirmar, completar o marcar como no desea servicio
-    await updateAppointment(appointmentId, { status });
-  }
+    const appointmentId = selectedAppointment.id;
 
-  // Actualizar inmediatamente la agenda
-  setAppointments((current) =>
-    current.map((appointment) =>
-      appointment.id === appointmentId
-        ? { ...appointment, status }
-        : appointment
-    )
-  );
+    // Cancelación mediante DELETE
+    if (status === "CANCELLED") {
+      await cancelAppointment(appointmentId);
+    } else {
+      // Confirmar, completar o marcar como no desea servicio
+      await updateAppointment(appointmentId, { status });
+    }
 
-  // Actualizar también la cita que está abierta en el modal
-  setSelectedAppointment((current) =>
-    current && current.id === appointmentId
-      ? { ...current, status }
-      : current
-  );
-};
+    // Actualizar inmediatamente la agenda
+    setAppointments((current) =>
+      current.map((appointment) =>
+        appointment.id === appointmentId
+          ? { ...appointment, status }
+          : appointment
+      )
+    );
+
+    // Actualizar también la cita abierta en el modal
+    setSelectedAppointment((current) =>
+      current && current.id === appointmentId
+        ? { ...current, status }
+        : current
+    );
+  };
+
+  // Modificar únicamente el horario de una cita.
+  // No modifica servicios, adelantos ni información financiera.
+  const handleAppointmentScheduleChange = async (
+    scheduledAt: string
+  ) => {
+    if (!selectedAppointment) return;
+
+    const appointmentId = selectedAppointment.id;
+
+    const updated = await updateAppointment(appointmentId, {
+      scheduledAt,
+    });
+
+    // Actualizar inmediatamente la agenda.
+    setAppointments((current) =>
+      current.map((appointment) =>
+        appointment.id === appointmentId
+          ? {
+              ...appointment,
+              scheduledAt: updated.scheduledAt,
+            }
+          : appointment
+      )
+    );
+
+    // Actualizar también el modal abierto.
+    setSelectedAppointment((current) =>
+      current && current.id === appointmentId
+        ? {
+            ...current,
+            scheduledAt: updated.scheduledAt,
+          }
+        : current
+    );
+  };
+
   const hasLoadedData = loadedQuery !== null;
 
   return (
@@ -439,13 +476,14 @@ const handleAppointmentStatusChange = async (
         )}
 
         {/* Modal de detalle de cita */}
-{selectedAppointment && (
-  <AppointmentDetailsModal
-    appointment={selectedAppointment}
-    onClose={closeAppointmentDetails}
-    onStatusChange={handleAppointmentStatusChange}
-  />
-)}
+        {selectedAppointment && (
+          <AppointmentDetailsModal
+            appointment={selectedAppointment}
+            onClose={closeAppointmentDetails}
+            onStatusChange={handleAppointmentStatusChange}
+            onScheduleChange={handleAppointmentScheduleChange}
+          />
+        )}
 
         {/* Modal de creación */}
         {createTime && (

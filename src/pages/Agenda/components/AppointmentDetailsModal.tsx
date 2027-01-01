@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import {
   X,
-  Clock3,
   CheckCircle2,
   CalendarCheck,
+  CalendarClock,
   Ban,
   CircleX,
   Loader2,
@@ -15,6 +15,7 @@ import {
   UserRound,
   Sparkles,
   MessageCircle,
+  Save,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -30,6 +31,7 @@ interface Props {
   appointment: AgendaAppointment;
   onClose: () => void;
   onStatusChange: (status: AppointmentStatus) => Promise<void>;
+  onScheduleChange: (scheduledAt: string) => Promise<void>;
 }
 
 interface AdvanceInfo {
@@ -51,6 +53,13 @@ const timeFormatter = new Intl.DateTimeFormat("es-PE", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
+  timeZone: TIME_ZONE,
+});
+
+const datePartsFormatter = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
   timeZone: TIME_ZONE,
 });
 
@@ -77,6 +86,7 @@ export default function AppointmentDetailsModal({
   appointment,
   onClose,
   onStatusChange,
+  onScheduleChange,
 }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -86,6 +96,13 @@ export default function AppointmentDetailsModal({
 
   const [showClientDataModal, setShowClientDataModal] =
     useState(false);
+
+  const [showScheduleModal, setShowScheduleModal] =
+    useState(false);
+
+  const [newTime, setNewTime] = useState("");
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [scheduleError, setScheduleError] = useState("");
 
   const navigate = useNavigate();
 
@@ -143,7 +160,7 @@ export default function AppointmentDetailsModal({
       ? advanceInfo
       : null;
 
-  // Actualizar estado de la cita.
+  // Actualizar estado de una cita.
   const handleStatusChange = async (
     status: AppointmentStatus
   ) => {
@@ -165,8 +182,66 @@ export default function AppointmentDetailsModal({
     }
   };
 
+  // Abrir modal de modificación de horario.
+  const openScheduleModal = () => {
+    setNewTime(timeFormatter.format(scheduledDate));
+    setScheduleError("");
+    setShowScheduleModal(true);
+  };
+
+  // Guardar únicamente la nueva hora.
+  const handleSaveSchedule = async () => {
+    if (!newTime || savingSchedule) return;
+
+    setSavingSchedule(true);
+    setScheduleError("");
+
+    try {
+      const parts = datePartsFormatter.formatToParts(
+        scheduledDate
+      );
+
+      const year = parts.find(
+        (part) => part.type === "year"
+      )?.value;
+
+      const month = parts.find(
+        (part) => part.type === "month"
+      )?.value;
+
+      const day = parts.find(
+        (part) => part.type === "day"
+      )?.value;
+
+      if (!year || !month || !day) {
+        throw new Error(
+          "No se pudo obtener la fecha de la cita."
+        );
+      }
+
+      // Mantener la fecha original y modificar solo la hora.
+      // Arequipa utiliza UTC-5.
+      const scheduledAt = new Date(
+        `${year}-${month}-${day}T${newTime}:00-05:00`
+      ).toISOString();
+
+      await onScheduleChange(scheduledAt);
+
+      setShowScheduleModal(false);
+    } catch (err) {
+      setScheduleError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo modificar el horario."
+      );
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
   return (
     <>
+      {/* Modal principal */}
       <div
         className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-950/55 p-3 backdrop-blur-[3px] sm:p-5"
         onClick={onClose}
@@ -203,7 +278,7 @@ export default function AppointmentDetailsModal({
                 </div>
               </div>
 
-              {/* Accesos rápidos */}
+              {/* WhatsApp y cerrar */}
               <div className="flex shrink-0 items-center gap-1.5">
                 {whatsappUrl && (
                   <a
@@ -212,7 +287,7 @@ export default function AppointmentDetailsModal({
                     rel="noopener noreferrer"
                     title="Abrir chat de WhatsApp"
                     aria-label="Abrir chat de WhatsApp"
-                    className="flex size-9 items-center justify-center rounded-xl text-emerald-600 transition hover:bg-emerald-50 active:scale-95 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                    className="flex size-9 items-center justify-center rounded-xl text-emerald-600 transition hover:bg-emerald-50 active:scale-95"
                   >
                     <MessageCircle size={17} />
                   </a>
@@ -221,7 +296,7 @@ export default function AppointmentDetailsModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  disabled={saving}
+                  disabled={saving || savingSchedule}
                   className="shrink-0 rounded-xl p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-50"
                   aria-label="Cerrar detalle"
                 >
@@ -233,23 +308,31 @@ export default function AppointmentDetailsModal({
 
           {/* Contenido */}
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
-            {/* Fecha y hora */}
-            <section className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
-                <CalendarDays size={21} />
+
+            {/* Fecha y hora compactas */}
+            <section className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <CalendarDays size={19} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                    Fecha de la cita
+                  </p>
+
+                  <p className="mt-1 truncate text-sm font-semibold capitalize text-neutral-900">
+                    {dateFormatter.format(scheduledDate)}
+                  </p>
+                </div>
               </div>
 
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-500">
-                  Fecha de la cita
+              <div className="shrink-0 text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  Hora
                 </p>
 
-                <p className="mt-1 text-sm font-semibold capitalize text-neutral-900">
-                  {dateFormatter.format(scheduledDate)}
-                </p>
-
-                <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-neutral-500">
-                  <Clock3 size={13} />
+                <p className="mt-1 text-lg font-bold tabular-nums text-neutral-900">
                   {timeFormatter.format(scheduledDate)}
                 </p>
               </div>
@@ -273,7 +356,10 @@ export default function AppointmentDetailsModal({
                     key={`${service}-${index}`}
                     className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700"
                   >
-                    <Sparkles size={13} className="text-neutral-400" />
+                    <Sparkles
+                      size={13}
+                      className="text-neutral-400"
+                    />
                     {service}
                   </span>
                 ))}
@@ -324,81 +410,112 @@ export default function AppointmentDetailsModal({
               </div>
             </section>
 
-            {/* Acciones */}
-            {!isFinalStatus && (
-              <section>
-                <div className="mb-2.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                    Acciones de la cita
-                  </h3>
-                </div>
+            {/* Seis acciones */}
+            <section>
+              <div className="mb-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                  Acciones de la cita
+                </h3>
+              </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={
-                      saving ||
-                      appointment.status === "CONFIRMED"
-                    }
-                    onClick={() =>
-                      handleStatusChange("CONFIRMED")
-                    }
-                    className={`${actionBase} border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100`}
-                  >
-                    <CalendarCheck size={19} />
+              <div className="grid grid-cols-2 gap-2">
+                {/* Confirmar */}
+                <button
+                  type="button"
+                  disabled={
+                    saving ||
+                    isFinalStatus ||
+                    appointment.status === "CONFIRMED"
+                  }
+                  onClick={() =>
+                    handleStatusChange("CONFIRMED")
+                  }
+                  className={`${actionBase} border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100`}
+                >
+                  <CalendarCheck size={19} />
 
-                    <span className="text-xs font-semibold">
-                      Confirmar cita
-                    </span>
-                  </button>
+                  <span className="text-xs font-semibold">
+                    Confirmar cita
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() =>
-                      handleStatusChange("COMPLETED")
-                    }
-                    className={`${actionBase} border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50`}
-                  >
-                    <CheckCircle2 size={19} />
+                {/* Completar */}
+                <button
+                  type="button"
+                  disabled={saving || isFinalStatus}
+                  onClick={() =>
+                    handleStatusChange("COMPLETED")
+                  }
+                  className={`${actionBase} border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50`}
+                >
+                  <CheckCircle2 size={19} />
 
-                    <span className="text-xs font-semibold">
-                      Completar
-                    </span>
-                  </button>
+                  <span className="text-xs font-semibold">
+                    Completar
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() =>
-                      handleStatusChange("DECLINED")
-                    }
-                    className={`${actionBase} border-amber-200 bg-amber-50/60 text-amber-700 hover:bg-amber-50`}
-                  >
-                    <Ban size={19} />
+                {/* Generar boleta */}
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setShowClientDataModal(true)}
+                  className={`${actionBase} border-neutral-900 bg-neutral-900 text-white hover:bg-neutral-800`}
+                >
+                  <ReceiptText size={19} />
 
-                    <span className="text-xs font-semibold">
-                      No desea servicio
-                    </span>
-                  </button>
+                  <span className="text-xs font-bold">
+                    Generar boleta
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() =>
-                      handleStatusChange("CANCELLED")
-                    }
-                    className={`${actionBase} border-red-200 bg-red-50/60 text-red-600 hover:bg-red-50`}
-                  >
-                    <CircleX size={19} />
+                {/* Modificar horario */}
+                <button
+                  type="button"
+                  disabled={saving || savingSchedule}
+                  onClick={openScheduleModal}
+                  className={`${actionBase} border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}
+                >
+                  <CalendarClock size={19} />
 
-                    <span className="text-xs font-semibold">
-                      Cancelar cita
-                    </span>
-                  </button>
-                </div>
-              </section>
-            )}
+                  <span className="text-xs font-semibold">
+                    Modificar horario
+                  </span>
+                </button>
+
+                {/* No desea servicio */}
+                <button
+                  type="button"
+                  disabled={saving || isFinalStatus}
+                  onClick={() =>
+                    handleStatusChange("DECLINED")
+                  }
+                  className={`${actionBase} border-amber-200 bg-amber-50/60 text-amber-700 hover:bg-amber-50`}
+                >
+                  <Ban size={19} />
+
+                  <span className="text-xs font-semibold">
+                    No desea servicio
+                  </span>
+                </button>
+
+                {/* Cancelar */}
+                <button
+                  type="button"
+                  disabled={saving || isFinalStatus}
+                  onClick={() =>
+                    handleStatusChange("CANCELLED")
+                  }
+                  className={`${actionBase} border-red-200 bg-red-50/60 text-red-600 hover:bg-red-50`}
+                >
+                  <CircleX size={19} />
+
+                  <span className="text-xs font-semibold">
+                    Cancelar cita
+                  </span>
+                </button>
+              </div>
+            </section>
 
             {/* Estado de guardado */}
             {saving && (
@@ -408,28 +525,121 @@ export default function AppointmentDetailsModal({
               </div>
             )}
 
-            {/* Error */}
+            {/* Error de estado */}
             {error && (
               <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium text-red-600">
                 {error}
               </p>
             )}
           </div>
-
-          {/* Pie de acciones */}
-          <div className="shrink-0 border-t border-neutral-100 bg-white p-4 sm:px-6">
-            <button
-              type="button"
-              onClick={() => setShowClientDataModal(true)}
-              disabled={saving}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 active:scale-[0.99] disabled:opacity-50"
-            >
-              <ReceiptText size={18} />
-              Generar boleta
-            </button>
-          </div>
         </div>
       </div>
+
+      {/* Modal secundario: modificar horario */}
+      {showScheduleModal && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-neutral-950/50 p-4 backdrop-blur-sm"
+          onClick={() => {
+            if (!savingSchedule) {
+              setShowScheduleModal(false);
+            }
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-neutral-900">
+                  Modificar horario
+                </h3>
+
+                <p className="mt-1 text-xs text-neutral-500">
+                  Cambia únicamente la hora de atención.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={savingSchedule}
+                onClick={() => setShowScheduleModal(false)}
+                className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100"
+                aria-label="Cerrar modificación de horario"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            {/* Fecha bloqueada */}
+            <div className="mb-4 rounded-xl bg-neutral-50 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                Fecha que se mantiene
+              </p>
+
+              <p className="mt-1 text-sm font-semibold capitalize text-neutral-800">
+                {dateFormatter.format(scheduledDate)}
+              </p>
+            </div>
+
+            {/* Selector de hora */}
+            <label
+              htmlFor="appointment-new-time"
+              className="mb-2 block text-xs font-semibold text-neutral-700"
+            >
+              Nueva hora
+            </label>
+
+            <div className="relative">
+              <input
+                id="appointment-new-time"
+                type="time"
+                value={newTime}
+                onChange={(event) =>
+                  setNewTime(event.target.value)
+                }
+                disabled={savingSchedule}
+                className="h-12 w-full rounded-xl border border-neutral-200 bg-white px-4 text-base font-semibold text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+              />
+            </div>
+
+            {scheduleError && (
+              <p className="mt-3 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-600">
+                {scheduleError}
+              </p>
+            )}
+
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={savingSchedule}
+                onClick={() => setShowScheduleModal(false)}
+                className="rounded-xl border border-neutral-200 px-3 py-3 text-xs font-semibold text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-50"
+              >
+                Volver
+              </button>
+
+              <button
+                type="button"
+                disabled={savingSchedule || !newTime}
+                onClick={handleSaveSchedule}
+                className="flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-xs font-bold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+              >
+                {savingSchedule ? (
+                  <Loader2
+                    size={15}
+                    className="animate-spin"
+                  />
+                ) : (
+                  <Save size={15} />
+                )}
+
+                Guardar horario
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal para completar datos de la clienta */}
       {showClientDataModal && (
