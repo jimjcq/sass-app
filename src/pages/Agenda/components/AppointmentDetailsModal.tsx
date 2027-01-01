@@ -1,5 +1,3 @@
-
-
 import { useEffect, useState } from "react";
 import {
   X,
@@ -80,7 +78,7 @@ const statusStyles: Record<AppointmentStatus, string> = {
 };
 
 const actionBase =
-  "flex min-h-[68px] items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[68px] min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function AppointmentDetailsModal({
   appointment,
@@ -100,7 +98,9 @@ export default function AppointmentDetailsModal({
   const [showScheduleModal, setShowScheduleModal] =
     useState(false);
 
+  const [newDate, setNewDate] = useState("");
   const [newTime, setNewTime] = useState("");
+
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState("");
 
@@ -182,57 +182,58 @@ export default function AppointmentDetailsModal({
     }
   };
 
-  // Abrir modal de modificación de horario.
+  // Abrir modal de modificación de fecha y hora.
   const openScheduleModal = () => {
+    const parts = datePartsFormatter.formatToParts(scheduledDate);
+
+    const year = parts.find(
+      (part) => part.type === "year"
+    )?.value;
+
+    const month = parts.find(
+      (part) => part.type === "month"
+    )?.value;
+
+    const day = parts.find(
+      (part) => part.type === "day"
+    )?.value;
+
+    if (!year || !month || !day) {
+      setScheduleError("No se pudo obtener la fecha de la cita.");
+      return;
+    }
+
+    setNewDate(`${year}-${month}-${day}`);
     setNewTime(timeFormatter.format(scheduledDate));
     setScheduleError("");
     setShowScheduleModal(true);
   };
 
-  // Guardar únicamente la nueva hora.
+  // Guardar nueva fecha y hora.
   const handleSaveSchedule = async () => {
-    if (!newTime || savingSchedule) return;
+    if (!newDate || !newTime || savingSchedule) return;
 
     setSavingSchedule(true);
     setScheduleError("");
 
     try {
-      const parts = datePartsFormatter.formatToParts(
-        scheduledDate
-      );
-
-      const year = parts.find(
-        (part) => part.type === "year"
-      )?.value;
-
-      const month = parts.find(
-        (part) => part.type === "month"
-      )?.value;
-
-      const day = parts.find(
-        (part) => part.type === "day"
-      )?.value;
-
-      if (!year || !month || !day) {
-        throw new Error(
-          "No se pudo obtener la fecha de la cita."
-        );
-      }
-
-      // Mantener la fecha original y modificar solo la hora.
       // Arequipa utiliza UTC-5.
       const scheduledAt = new Date(
-        `${year}-${month}-${day}T${newTime}:00-05:00`
-      ).toISOString();
+        `${newDate}T${newTime}:00-05:00`
+      );
 
-      await onScheduleChange(scheduledAt);
+      if (Number.isNaN(scheduledAt.getTime())) {
+        throw new Error("La fecha u hora ingresada no es válida.");
+      }
+
+      await onScheduleChange(scheduledAt.toISOString());
 
       setShowScheduleModal(false);
     } catch (err) {
       setScheduleError(
         err instanceof Error
           ? err.message
-          : "No se pudo modificar el horario."
+          : "No se pudo modificar la fecha y hora."
       );
     } finally {
       setSavingSchedule(false);
@@ -308,7 +309,6 @@ export default function AppointmentDetailsModal({
 
           {/* Contenido */}
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
-
             {/* Fecha y hora compactas */}
             <section className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -535,10 +535,10 @@ export default function AppointmentDetailsModal({
         </div>
       </div>
 
-      {/* Modal secundario: modificar horario */}
+      {/* Modal secundario: modificar fecha y hora */}
       {showScheduleModal && (
         <div
-className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-neutral-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-neutral-950/50 p-4 backdrop-blur-sm"
           onClick={() => {
             if (!savingSchedule) {
               setShowScheduleModal(false);
@@ -546,17 +546,18 @@ className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto
           }}
         >
           <div
-className="my-auto box-border w-full min-w-0 max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xl sm:p-5"
+            className="my-auto box-border w-full min-w-0 max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xl sm:p-5"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
-              <div>
+            {/* Cabecera */}
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-neutral-900">
                   Modificar horario
                 </h3>
 
                 <p className="mt-1 text-xs text-neutral-500">
-                  Cambia únicamente la hora de atención.
+                  Puedes cambiar la fecha y hora de atención.
                 </p>
               </div>
 
@@ -564,23 +565,31 @@ className="my-auto box-border w-full min-w-0 max-w-sm rounded-2xl border border-
                 type="button"
                 disabled={savingSchedule}
                 onClick={() => setShowScheduleModal(false)}
-                className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100"
+                className="shrink-0 rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100"
                 aria-label="Cerrar modificación de horario"
               >
                 <X size={19} />
               </button>
             </div>
 
-            {/* Fecha bloqueada */}
-            <div className="mb-4 rounded-xl bg-neutral-50 p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                Fecha que se mantiene
-              </p>
+            {/* Selector de fecha */}
+            <label
+              htmlFor="appointment-new-date"
+              className="mb-2 block text-xs font-semibold text-neutral-700"
+            >
+              Nueva fecha
+            </label>
 
-              <p className="mt-1 text-sm font-semibold capitalize text-neutral-800">
-                {dateFormatter.format(scheduledDate)}
-              </p>
-            </div>
+            <input
+              id="appointment-new-date"
+              type="date"
+              value={newDate}
+              onChange={(event) =>
+                setNewDate(event.target.value)
+              }
+              disabled={savingSchedule}
+              className="mb-4 box-border block h-12 w-full min-w-0 max-w-full appearance-none rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+            />
 
             {/* Selector de hora */}
             <label
@@ -590,51 +599,55 @@ className="my-auto box-border w-full min-w-0 max-w-sm rounded-2xl border border-
               Nueva hora
             </label>
 
-            <div className="relative">
-              <input
-                id="appointment-new-time"
-                type="time"
-                value={newTime}
-                onChange={(event) =>
-                  setNewTime(event.target.value)
-                }
-                disabled={savingSchedule}
-className="box-border block h-12 w-full min-w-0 max-w-full appearance-none rounded-xl border border-neutral-200 bg-white px-3 text-base font-semibold text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
-              />
-            </div>
+            <input
+              id="appointment-new-time"
+              type="time"
+              value={newTime}
+              onChange={(event) =>
+                setNewTime(event.target.value)
+              }
+              disabled={savingSchedule}
+              className="box-border block h-12 w-full min-w-0 max-w-full appearance-none rounded-xl border border-neutral-200 bg-white px-3 text-base font-semibold text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+            />
 
+            {/* Error */}
             {scheduleError && (
               <p className="mt-3 rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-600">
                 {scheduleError}
               </p>
             )}
 
+            {/* Botones */}
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={savingSchedule}
                 onClick={() => setShowScheduleModal(false)}
-                className="rounded-xl border border-neutral-200 px-3 py-3 text-xs font-semibold text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-50"
+                className="min-w-0 rounded-xl border border-neutral-200 px-3 py-3 text-xs font-semibold text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-50"
               >
                 Volver
               </button>
 
               <button
                 type="button"
-                disabled={savingSchedule || !newTime}
+                disabled={
+                  savingSchedule || !newDate || !newTime
+                }
                 onClick={handleSaveSchedule}
-                className="flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-xs font-bold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+                className="flex min-w-0 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-xs font-bold text-white transition hover:bg-neutral-800 disabled:opacity-50"
               >
                 {savingSchedule ? (
                   <Loader2
                     size={15}
-                    className="animate-spin"
+                    className="shrink-0 animate-spin"
                   />
                 ) : (
-                  <Save size={15} />
+                  <Save size={15} className="shrink-0" />
                 )}
 
-                Guardar horario
+                <span className="text-center">
+                  Guardar horario
+                </span>
               </button>
             </div>
           </div>
@@ -664,4 +677,3 @@ className="box-border block h-12 w-full min-w-0 max-w-full appearance-none round
     </>
   );
 }
-
