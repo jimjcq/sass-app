@@ -153,7 +153,14 @@ export default function PaymentModal({ sales }: Props) {
               ? "El adelanto cubre el importe completo."
               : "Los importes se calculan según tus métodos de pago."}
           </span>
-
+         <button
+            type="button"
+            onClick={sales.clearSale}
+            disabled={sales.isSubmitting}
+            className="rounded-lg px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+          >
+            Cancelar venta
+          </button>
           {(advanceCoversSale || sales.paymentMode !== null) && (
             <button
               type="button"
@@ -175,14 +182,7 @@ export default function PaymentModal({ sales }: Props) {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={sales.clearSale}
-            disabled={sales.isSubmitting}
-            className="rounded-lg px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
-          >
-            Cancelar venta
-          </button>
+ 
         </div>
       </div>
     </div>
