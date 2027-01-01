@@ -14,6 +14,7 @@ import {
   CalendarDays,
   UserRound,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -79,6 +80,7 @@ export default function AppointmentDetailsModal({
 }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
   const [advanceInfo, setAdvanceInfo] =
     useState<AdvanceInfo | null>(null);
 
@@ -88,6 +90,19 @@ export default function AppointmentDetailsModal({
   const navigate = useNavigate();
 
   const scheduledDate = new Date(appointment.scheduledAt);
+
+  // Acceso rápido a WhatsApp.
+  const whatsappNumber = appointment.clientPhone?.replace(/\D/g, "");
+
+  const whatsappUsername = appointment.clientUsername
+    ?.trim()
+    .replace(/^@/, "");
+
+  const whatsappUrl = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}`
+    : whatsappUsername
+      ? `https://wa.me/${whatsappUsername}`
+      : null;
 
   const isFinalStatus = [
     "COMPLETED",
@@ -188,15 +203,31 @@ export default function AppointmentDetailsModal({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={saving}
-                className="shrink-0 rounded-xl p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-50"
-                aria-label="Cerrar detalle"
-              >
-                <X size={20} />
-              </button>
+              {/* Accesos rápidos */}
+              <div className="flex shrink-0 items-center gap-1.5">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir chat de WhatsApp"
+                    aria-label="Abrir chat de WhatsApp"
+                    className="flex size-9 items-center justify-center rounded-xl text-emerald-600 transition hover:bg-emerald-50 active:scale-95 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                  >
+                    <MessageCircle size={17} />
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={saving}
+                  className="shrink-0 rounded-xl p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-50"
+                  aria-label="Cerrar detalle"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
           </div>
 
