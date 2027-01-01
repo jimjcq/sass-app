@@ -98,19 +98,20 @@ function AppointmentCard({
   const time = getAppointmentTime(appointment.scheduledAt);
   const status = statusStyles[appointment.status];
 
-  // Priorizar número telefónico.
-  const whatsappNumber = appointment.clientPhone?.replace(/\D/g, "");
+// Priorizar número telefónico.
+const whatsappNumber = appointment.clientPhone?.replace(/\D/g, "");
 
-  // Si no hay número, utilizar username.
-  const whatsappUsername = appointment.clientUsername
-    ?.trim()
-    .replace(/^@/, "");
+// Si no hay número, utilizar username.
+const whatsappUsername = appointment.clientUsername
+  ?.trim()
+  .replace(/^@+/, "")
+  .trim();
 
-  const whatsappUrl = whatsappNumber
-    ? `https://wa.me/${whatsappNumber}`
-    : whatsappUsername
-      ? `https://wa.me/${whatsappUsername}`
-      : null;
+const whatsappUrl = whatsappNumber
+  ? `https://wa.me/${whatsappNumber}`
+  : whatsappUsername
+    ? `https://wa.me/${whatsappUsername}`
+    : null;
 
   return (
     <div
