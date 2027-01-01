@@ -1,5 +1,3 @@
-
-
 import { useState } from "react";
 
 import DashboardHeader from "./components/DashboardHeader";
@@ -37,8 +35,9 @@ function mapAppointmentToAgenda(
     clientName: appointment.client.name,
     clientDni: appointment.client.dni,
     clientPhone: appointment.client.phone,
-clientUsername: appointment.client.username,
-clientWaId: appointment.client.waId,
+    clientUsername: appointment.client.username,
+    clientWaId: appointment.client.waId,
+
     services: appointment.services.map(
       (item) => item.service.name
     ),
@@ -102,6 +101,24 @@ export default function Dashboard() {
     const updatedAppointment = await updateAppointment(
       selectedAppointment.id,
       { status }
+    );
+
+    setSelectedAppointment(
+      mapAppointmentToAgenda(updatedAppointment)
+    );
+
+    dashboard.refresh();
+  };
+
+  // Modificar la fecha y hora de la cita.
+  const handleAppointmentScheduleChange = async (
+    scheduledAt: string
+  ) => {
+    if (!selectedAppointment) return;
+
+    const updatedAppointment = await updateAppointment(
+      selectedAppointment.id,
+      { scheduledAt }
     );
 
     setSelectedAppointment(
@@ -187,6 +204,7 @@ export default function Dashboard() {
             appointment={selectedAppointment}
             onClose={handleCloseAppointmentDetails}
             onStatusChange={handleAppointmentStatusChange}
+            onScheduleChange={handleAppointmentScheduleChange}
           />
         )}
 
@@ -219,4 +237,3 @@ export default function Dashboard() {
     </main>
   );
 }
-
