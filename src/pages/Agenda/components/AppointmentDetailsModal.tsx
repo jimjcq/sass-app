@@ -538,7 +538,7 @@ export default function AppointmentDetailsModal({
       {/* Modal secundario: modificar horario */}
       {showScheduleModal && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-neutral-950/50 p-4 backdrop-blur-sm"
+className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-neutral-950/50 p-4 backdrop-blur-sm"
           onClick={() => {
             if (!savingSchedule) {
               setShowScheduleModal(false);
