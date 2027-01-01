@@ -546,7 +546,7 @@ className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto
           }}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl"
+className="my-auto box-border w-full min-w-0 max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xl sm:p-5"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
@@ -599,7 +599,7 @@ className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto
                   setNewTime(event.target.value)
                 }
                 disabled={savingSchedule}
-                className="h-12 w-full rounded-xl border border-neutral-200 bg-white px-4 text-base font-semibold text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+className="box-border block h-12 w-full min-w-0 max-w-full appearance-none rounded-xl border border-neutral-200 bg-white px-3 text-base font-semibold text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
               />
             </div>
 
